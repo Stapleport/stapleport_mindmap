@@ -1,0 +1,147 @@
+const limit = 16*1024*1024
+const workspacePath = '/contents/project.workspace.json?ref='
+type Issue = {number:number,title:string,body:string,state:string}
+type Post = {path:'/issues',data:{title:string,body:string}}
+  | {path:`/issues/${number}/comments`,data:{body:string}}
+
+function record(value:unknown):value is Record<string,unknown> {
+  return typeof value==='object' && value!==null && !Array.isArray(value)
+}
+
+function issueNumber(value:unknown):number {
+  if (typeof value!=='number' || !Number.isSafeInteger(value) || value<1) throw Error('Issue 编号无效')
+  return value
+}
+
+async function readJSON(response:Response):Promise<unknown> {
+  if (!response.body) throw Error('GitHub 返回了空响应')
+  const sizeError = Error('GitHub 响应超过 16 MB')
+  if (Number(response.headers.get('content-length'))>limit) {
+    await response.body.cancel().catch(()=>{})
+    throw sizeError
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8',{fatal:true})
+  let bytes = 0
+  let text = ''
+  try {
+    for (;;) {
+      const {done,value} = await reader.read()
+      if (done) return JSON.parse(text+decoder.decode())
+      bytes+=value.byteLength
+      if (bytes>limit) break
+      text+=decoder.decode(value,{stream:true})
+    }
+  } catch {
+    throw Error('读取 GitHub 响应失败，请检查网络和 JSON 格式')
+  } finally {
+    await reader.cancel().catch(()=>{})
+  }
+  throw sizeError
+}
+
+export function github(repo:string,token:string) {
+  if (typeof repo!=='string' || !/^(?=.{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i.test(repo))
+    throw Error('请输入 owner/name 格式的 GitHub 仓库名')
+  if (typeof token!=='string' || !/^(?:github_pat_|ghs_|ghu_)[\w.~+\/-]+={0,2}$/.test(token) || repo.includes(token))
+    throw Error('请使用 GitHub 细粒度个人访问令牌或 GitHub App 短期令牌')
+  const base = 'https://api.github.com/repos/'+repo
+
+  async function request(route:string|Post) {
+    const post = typeof route!=='string'
+    const path = post ? route.path : route
+    const url = base+path
+    const body = post ? JSON.stringify(route.data) : undefined
+    let response:Response
+    try {
+      response = await fetch(url,{
+        method:post?'POST':'GET',credentials:'omit',referrerPolicy:'no-referrer',
+        cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),
+        headers:{
+          Authorization:'Bearer '+token,
+          Accept:path.startsWith(workspacePath)?'application/vnd.github.raw+json':'application/vnd.github+json',
+          ...(post ? {'Content-Type':'application/json'} : {})
+        },body
+      })
+    } catch {
+      throw Error(post ? 'GitHub 连接中断，请核对 Issue 和评论后再重试' : '连接 GitHub 失败，请检查网络和仓库地址')
+    }
+    if (response.redirected || response.url && response.url!==url) throw Error('已拒绝 GitHub 重定向')
+    if (!response.ok) {
+      const reason:Record<number,string> = {
+        401:'令牌无效或已过期',403:'请检查令牌权限和访问频率',404:'请核对仓库、分支、文件、Issue 及访问权限',
+        422:'请检查 Issue 或评论内容',429:'请求过于频繁，请稍后重试'
+      }
+      throw Error(`GitHub 请求失败（${response.status}），${reason[response.status] ?? '请稍后重试'}`)
+    }
+    return {data:await readJSON(response),next:/\brel="next"/.test(response.headers.get('link') ?? '')}
+  }
+
+  let repositoryId:unknown
+  async function checkRepository() {
+    const {data} = await request('')
+    if (!record(data) || typeof data.full_name!=='string' || data.full_name.toLowerCase()!==repo.toLowerCase())
+      throw Error('GitHub 返回的仓库名称不匹配')
+    if (data.private!==true || data.visibility!==undefined && data.visibility!=='private' || data.has_issues!==true)
+      throw Error('请使用已启用 Issues 的私有仓库')
+    if (repositoryId!==undefined && repositoryId!==data.id) throw Error('仓库身份已变化，请断开重连')
+    repositoryId = data.id
+  }
+
+  function checkIssue(value:unknown) {
+    if (!record(value) || 'pull_request' in value) throw Error('只支持普通 Issue，请勿选择 Pull Request')
+    if (value.repository_url!==undefined && (typeof value.repository_url!=='string' || value.repository_url.toLowerCase()!==base.toLowerCase()))
+      throw Error('Issue 不属于当前仓库')
+    return issueNumber(value.number)
+  }
+
+  return {
+    async read(ref='main') {
+      if (typeof ref!=='string' || ref!=='main' && !/^agent\/issue-[1-9]\d*$/.test(ref))
+        throw Error('只允许读取 main 或 agent/issue-N 分支')
+      await checkRepository()
+      const {data:head} = await request('/git/ref/heads/'+ref)
+      if (!record(head) || head.ref!=='refs/heads/'+ref || !record(head.object) || head.object.type!=='commit'
+        || typeof head.object.sha!=='string' || !/^[\da-f]{40}$/.test(head.object.sha))
+        throw Error('无法确认分支的提交 SHA')
+      const sha = head.object.sha
+      const {data:workspace} = await request(workspacePath+sha)
+      return {sha,workspace}
+    },
+    async issue(title:string,body:string) {
+      if (typeof title!=='string' || !title.trim() || typeof body!=='string') throw Error('请检查 Issue 标题和内容')
+      if (title.includes(token) || body.includes(token)) throw Error('请移除内容中的访问令牌')
+      await checkRepository()
+      const {data} = await request({path:'/issues',data:{title,body}})
+      return checkIssue(data)
+    },
+    async issues() {
+      await checkRepository()
+      const issues:Issue[] = []
+      for (let page=1;;page++) {
+        const {data,next} = await request('/issues?state=all&per_page=100&page='+page)
+        if (!Array.isArray(data)) throw Error('GitHub 返回的 Issue 列表无效')
+        for (const item of data) {
+          if (record(item) && 'pull_request' in item) continue
+          const number = checkIssue(item)
+          const {title,body,state} = item
+          if (typeof title!=='string' || body!==null && typeof body!=='string' || state!=='open' && state!=='closed')
+            throw Error('GitHub 返回的 Issue 内容无效')
+          issues.push({number,title,body:body ?? '',state})
+        }
+        if (!next) return issues
+      }
+    },
+    async comment(number:number,body:string,expectedRequest:string) {
+      issueNumber(number)
+      if (typeof body!=='string' || !body.trim()) throw Error('请输入评论内容')
+      if (body.includes(token)) throw Error('请移除内容中的访问令牌')
+      await checkRepository()
+      const {data} = await request('/issues/'+number)
+      if (checkIssue(data)!==number) throw Error('GitHub 返回的 Issue 编号不匹配')
+      if (!record(data) || data.state!=='open' || typeof expectedRequest!=='string' || data.body!==expectedRequest)
+        throw Error('Issue 已变化，请刷新列表后重新审阅')
+      await request({path:`/issues/${number}/comments`,data:{body}})
+    }
+  }
+}

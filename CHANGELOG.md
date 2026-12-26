@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+
+- Open a private GitHub project in the separate read-only viewer. Browse maps, search nodes and follow cross-map links. The original workbench keeps its local storage and package exchange.
+- Send node requests and review a proposed label through Issues. Reviews include both commit IDs. The viewer checks for changes before posting.
+- Use the new issue-agent.mjs CLI to inspect trusted requests, create a local proposal commit and check replies. Publication and integration remain separate authorized operations.
+- This release updates the source and static site. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
 ## 2.1.1
 
 - The public workbench imports and exports projects as JSON packages. It no longer opens, lists or writes local folders. Maps and manually linked paths are preserved. Older folder inventories are left untouched and ignored.

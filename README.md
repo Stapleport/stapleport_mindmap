@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.1.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.1) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.2.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.2.0) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -22,6 +22,14 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 
 **Save a copy before clearing site data.** The public workbench saves edits in this browser. It imports and exports projects as JSON packages. Direct directory access requires desktop SSH or the explicitly enabled loopback service. Under **工程工作区**, choose **导出工程包** to download a workspace JSON file. Opening it creates an independent copy. It includes notes, links, file paths and recent change summaries. Full history, pending proposals and archived snapshots stay in the original workspace.
 
+## Read a private GitHub project
+
+1. Put an inspected export named `project.workspace.json` at the root of main in a dedicated private repository with Issues enabled. Track only the export and an optional `.gitignore`. Existing workbench copies remain independent.
+2. Open the [read-only viewer](https://mindmap.stapleport.com/git.html) with `owner/repo` and a short-lived fine-grained token restricted to this repository. Grant Contents read. Grant Issues read to see requests or Issues read and write to respond. This page calls GitHub directly and keeps the token in memory until disconnect or reload.
+3. Select a node and open an issue. The request includes the map and node IDs, base commit and your message. After the agent publishes a proposal, compare both labels and respond via an issue comment. Refresh after the agent integrates the approved change.
+
+The [agent CLI](AGENT-GUIDE.md#private-github-projects) runs on demand. Each proposal updates one unlocked label without a pending change. Requests on protected nodes are for discussion. Start a fresh request if main moves. See [security guidance](SECURITY.md).
+
 ## Run from source
 
 Use Node.js 24 and npm. Run these commands in a terminal.
@@ -39,7 +47,7 @@ Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server wit
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.1.1 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.1) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.2.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.2.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

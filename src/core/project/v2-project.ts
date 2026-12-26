@@ -95,8 +95,9 @@ export const modules:Module[] = [
       ...src('shared/ui','navigation'),'src/core/board/maps.json','src/mod/delivery/map-findings.json','src/mod/delivery/reader.css',
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
+      'git.html','git-reader.ts','git-review.ts','git-client.ts','issue-agent.mjs',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
-    tests:tests('environment library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
+    tests:tests('environment git-client git-review issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },
   {
     id:'windows', label:'多窗口对照（本机 bk）', goal:'本机开启分窗后，怎样跟随同一节点并保留各自的视野？',

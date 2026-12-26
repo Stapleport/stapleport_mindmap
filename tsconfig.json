@@ -12,5 +12,5 @@
     "types": ["vite/client"],
     "skipLibCheck": true
   },
-  "include": ["src", "examples"]
+  "include": ["src", "examples", "git*.ts"]
 }

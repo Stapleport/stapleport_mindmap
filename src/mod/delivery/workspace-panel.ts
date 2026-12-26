@@ -3,7 +3,7 @@ import { item, outline, pending, root, uuid, type Board, type Item, type Portal 
 import { addGroup, commit, list } from '../../core/board/desk-store.ts'
 import { bindings, descendants, edges, group, homeOf, keyOf, packProject, projectContext, projectName, projectRoots, rollup, unpack, type Workspace } from '../../core/board/workspace.ts'
 import { reviewPacket } from '../../core/board/workspace-api.ts'
-import { action, caption, field, hint, part, row, text, type Controls } from '../../shared/ui/controls.ts'
+import { action, caption, field, hint, link, part, row, text, type Controls } from '../../shared/ui/controls.ts'
 import { download, fail, open } from '../../shared/ui/dialog.ts'
 import { el } from '../../shared/ui/ui.ts'
 import { visit } from '../../shared/ui/navigation.ts'
@@ -77,6 +77,7 @@ export function projectMenu(all:Board[],b:Board) {
   })
   const controls = remote ? row(action('导出工程包',()=>download('project.workspace.json',files()),'soft')) : row(action('导出工程包',()=>download('project.workspace.json',files()),'soft'),
     action('打开工程包',()=>choose(importSpace),'soft'),action('新建工程',startProject,'soft'))
+  if (!remote) controls.append(link('只读打开 GitHub 工程','./git.html'))
   return [row(action('打开总图 · '+root(top).label,()=>go(top),'primary'),hint(current.length+' 张图 · '+(remote?source:'浏览器副本'))),
     ...(ssh?[hint('会话绑定当前目录。切换工程请关闭工作台，再连接目标目录。')]:[caption('切换工程'),switcher]),controls,
     hint(remote?'修改写入工程主机。导出包带变动摘要，完整历史保留在主机。':library?'此处导出当前浏览器中的整个图集。进入工程后可单独导出。':'导出工程内的图、备注、关联、绑定路径和变动摘要。跨工程引用不随包导出。'),

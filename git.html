@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>私有仓库 · Stapleport Mindmap</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/git.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="./"><img src="/logo.png" alt="" width="29" height="29">Stapleport <span>Mindmap</span></a>
+    <a id="back" href="./desk.html">返回工作台 ↗</a>
+    <div id="session" hidden>
+      <b id="project"></b><code id="version"></code>
+      <button id="sync">刷新</button><button id="disconnect">断开</button>
+    </div>
+  </header>
+  <section id="welcome">
+    <form id="login" autocomplete="off">
+      <div class="kicker"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>GitHub 私有仓库</div>
+      <h1>只读打开工程包</h1>
+      <p>从 main 读取 <code>project.workspace.json</code>。在节点上发起 Issue，查看 Agent 的提案并回复。</p>
+      <label for="repo">仓库</label>
+      <input id="repo" required placeholder="your-team/design-maps" autocapitalize="off" spellcheck="false" autocomplete="off">
+      <label for="token">细粒度访问令牌<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">在 GitHub 创建 ↗</a></label>
+      <input id="token" required type="password" placeholder="仅本次打开有效" autocomplete="off">
+      <p class="help">只选这个仓库，Contents 设为只读。需要发起或回复 Issue 时，再给 Issues 读写权限。</p>
+      <button class="primary" id="connect" type="submit">连接并读取</button>
+      <div id="error" role="alert"></div>
+      <p class="privacy">此页直接连接 GitHub。令牌只保留在当前页面内存中，刷新后需重新输入。</p>
+    </form>
+  </section>
+  <section id="reader" hidden>
+    <aside id="library">
+      <label for="maps">工程图集 <span id="total"></span></label>
+      <select id="maps"></select>
+      <input id="query" type="search" placeholder="搜索当前图的节点或备注" aria-label="搜索当前图">
+      <nav id="outline" aria-label="节点列表"></nav>
+    </aside>
+    <div class="stage">
+      <main aria-label="只读脑图"><div id="plane"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></main>
+      <div class="tools"><span id="stats"></span><button id="less" aria-label="缩小">−</button><button id="reset">100%</button><button id="more" aria-label="放大">＋</button></div>
+    </div>
+    <aside id="panel">
+      <div class="kicker" id="mode"></div><h2 id="title"></h2>
+      <div id="details"></div>
+      <label for="message">给 Agent 留言</label>
+      <textarea id="message" maxlength="2000" rows="3" placeholder="你想讨论或调整这个节点的什么内容？"></textarea>
+      <p class="help">将图和节点编号、主分支版本及留言发到当前私库。</p>
+      <button id="send" class="primary">发起 Issue</button>
+      <div class="split"><strong>节点 Issues</strong><button id="reload">刷新列表</button></div>
+      <div id="requests"></div>
+      <section id="review" hidden>
+        <h3 id="change"></h3>
+        <small>原文</small><div id="before"></div>
+        <small>提案</small><div id="after"></div>
+        <label for="feedback">回复</label>
+        <textarea id="feedback" maxlength="2000" rows="2" placeholder="可补充理由或继续讨论"></textarea>
+        <p class="help">回复写入 Issue 评论，最终由 Agent 提交。驳回对本次提案生效。</p>
+        <div class="row"><button class="primary" id="accept">采纳</button><button id="reject">驳回</button><button id="discuss">讨论</button></div>
+      </section>
+    </aside>
+  </section>
+  <footer id="status" role="status" hidden></footer>
+  <script type="module" src="./git-reader.ts"></script>
+</body>
+</html>

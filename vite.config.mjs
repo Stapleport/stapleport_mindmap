@@ -106,7 +106,7 @@ export default {
   resolve: { alias: { 'virtual:mindmap-tabs.css': tabs } },
   base: './',
   appType: 'mpa',
-  build: { modulePreload: false, rollupOptions: { input: [root + 'index.html', root + 'plan.html', root + 'trace.html', root + 'desk.html'] } },
+  build: { modulePreload: false, rollupOptions: { input: [root + 'index.html', root + 'plan.html', root + 'trace.html', root + 'git.html', root + 'desk.html'] } },
   publicDir: 'site',
   envDir: false,
   server: { ...local, fs: { strict: true, allow: [root] } },

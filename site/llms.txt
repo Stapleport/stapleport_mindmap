@@ -9,7 +9,7 @@
 - [中文介绍](https://mindmap.stapleport.com/): 用开源思维导图梳理需求、源码和例外条件。
 - [中文使用指南](https://mindmap.stapleport.com/plan.html): 在浏览器中建立工程、备份工程包、查询节点并审阅 AI 提案。
 - [Source code](https://github.com/Stapleport/stapleport_mindmap): Build the workbench from source.
-- [Release v2.1.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.1) includes the static site, checksums and release notes.
+- [Release v2.2.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.2.0) includes the static site, checksums and release notes.
 - [Desktop v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) provides Windows and macOS clients.
 - [Desktop setup](https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.0/desktop/README.md) covers system SSH, local services and manual tunnels.
 
@@ -24,3 +24,7 @@ Use `npm run build` for the browser-only site in `dist/`. For a local service, r
 ## Scope
 
 The [workbench](https://mindmap.stapleport.com/desk.html) opens a blank map with one root node on first use. Browser mode saves edits locally without connecting to a project server. Select 示例工程 (Example project) in the top bar for nine built-in maps and previous edits to them. Export a project package before clearing site data. An exported package can contain notes and file paths. Give an agent only an authorized copy. A matching map node is a starting point for checking code. Proposals are separate files that a person reviews in the workbench.
+
+## Private GitHub projects
+
+The [separate viewer](https://mindmap.stapleport.com/git.html) reads project.workspace.json from a user-selected private repository. It can submit requests and reviews through Issues. The [agent CLI](https://github.com/Stapleport/stapleport_mindmap/blob/v2.2.0/AGENT-GUIDE.md#private-github-projects) creates a local proposal branch. Publishing and integrating changes require separate authorization.

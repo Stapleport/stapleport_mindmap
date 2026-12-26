@@ -23,7 +23,7 @@ const layout = {
   'mod/reading/canvas': {逻辑:'context geometry focus catalog-layout', 界面:'paint picker'},
   'mod/reading/guide': {逻辑:'reading agent-reading', 界面:'question-map'},
   'mod/windows': {模型:'window-layout', 存取:'desk-sync', 界面:'desk-windows'},
-  'mod/engineering': {界面:'v2-panel v2-columns studio'},
+  'mod/engineering': {逻辑:'logic-tree',界面:'v2-panel v2-columns studio'},
   'mod/engineering/trace': {逻辑:'evidence', 界面:'desk-source'},
   'mod/audit': {存取:'audit-example audit-files', 界面:'desk-task desk-audit'},
   'mod/decisions': {界面:'desk-review editing confirmation records comparison'},

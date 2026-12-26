@@ -78,3 +78,8 @@
 @media(max-width:400px) {
   #reader #session button { font-size:11px; padding-inline:4px }
 }
+#sourceTree .file-tree .tree-entry span { min-width:0; white-space:normal; overflow-wrap:anywhere; line-height:1.45 }
+#sourceTree .file-tree .leaf .tree-entry { border-left:1px solid var(--line); margin-left:8px; padding:4px 6px 4px 10px; font-size:13px }
+#sourceTree .file-tree .leaf small { display:block; width:auto; color:var(--quiet); font:11px/1.5 ui-monospace,monospace }
+#sourceTree .file-tree .tree-entry:disabled { opacity:1; cursor:default }
+#sourceTree .file-tree[aria-busy=true] { opacity:.65; cursor:progress }

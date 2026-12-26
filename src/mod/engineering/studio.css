@@ -6,9 +6,13 @@
 #sourceTree { width:var(--source-size) }
 #logicTree { width:clamp(145px,var(--logicWidth,13vw),23vw); background:#111b28 }
 .tree-head,.relation-head { display:flex; align-items:center; color:var(--ink); gap:7px; font-weight:600; padding:0 10px; min-height:39px; border-bottom:1px solid var(--line) }
-.tree-head i { color:var(--blue) }
+.tree-head { gap:3px; padding-inline:5px; white-space:nowrap }
+.tree-head i { color:var(--blue); margin-right:1px }
+.tree-head i svg { width:14px; height:14px }
+#sourceTitle { min-width:0; overflow:hidden; text-overflow:ellipsis }
 #logicTree .tree-head i,.relation-node i { color:var(--mint) }
-.tree-head button { margin-left:auto; color:var(--quiet); font-weight:400 }
+.tree-head button { flex:0 0 23px; min-height:27px; padding:0; color:var(--ink); font-size:17px; font-weight:400; line-height:1 }
+.tree-head button:first-of-type { margin-left:auto }
 #projectTrees input { flex:none; font-size:12px; padding:6px 9px; margin:8px; border-radius:5px; background:var(--base); border:1px solid var(--line); min-width:0 }
 #projectTrees input::placeholder { color:var(--quiet) }
 .tree-list,#relationRows { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:#34465c transparent }
@@ -35,6 +39,7 @@
 .tree-entry .html { color:#ff976f }
 .tree-entry span,.relation button span,.relation button small,#relationTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 #logicTree .tree-entry span { white-space:normal; overflow-wrap:anywhere; line-height:1.55 }
+#logicTree .tree-entry .preview-link { width:auto; margin-left:auto; font-size:12px; color:var(--quiet) }
 #logicTree .leaf .tree-entry { color:#a6b7cd; font-size:12px; border-left:1px solid #2b3a4d; padding-left:8px; margin-left:11px }
 .tree-line.ancestor { color:#f0f6ff; font-weight:600 }
 .tree-line.current,.relation.current { background:#1b3449; box-shadow:inset 2px 0 var(--blue) }
@@ -71,6 +76,8 @@
   .studio #projectTrees { position:absolute; inset:33px 0 0; z-index:4; background:var(--bar) }
   #workspace[data-tree=map] #projectTrees,#workspace[data-tree=files] #logicTree,#workspace[data-tree=logic] #sourceTree,#projectTrees .grip { display:none }
   #projectTrees section { width:100% }
+  .tree-head { gap:6px; padding-inline:10px }
+  .tree-head button { flex-basis:34px; min-height:34px }
   .studio #treeSwitch { display:flex; background:var(--bar); font-size:12px; border-bottom:1px solid var(--line) }
   #treeSwitch button { flex:1 }
   #treeSwitch [aria-pressed=true] { background:var(--pale); color:var(--mint) }

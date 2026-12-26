@@ -1,26 +1,23 @@
 import { remote } from '../../core/board/remote.ts'
 import type { SourceHint } from '../../core/board/preconfirm.ts'
 import files from 'virtual:v2-index'
-import { children, item, pathOf, root, type Board, type Item } from '../../core/board/desk-data.ts'
+import { item, pathOf, root, type Board, type Item } from '../../core/board/desk-data.ts'
 import { navigationLabel, projectLinks, projectName, type ProjectContext, type FileLink } from '../../core/board/workspace.ts'
 import { visit } from '../../shared/ui/navigation.ts'
 import { anchor, projectDirectory, hasBuiltinIndex, directoryOf, directoryTarget, projectScope, relationsFor } from '../../core/project/v2-project.ts'
 import { action, part, type Controls } from '../../shared/ui/controls.ts'
 import { el } from '../../shared/ui/ui.ts'
 import type { State } from '../windows/window-layout.ts'
+import { changeBranches, filterTree, initialBranches, levelsOf, logicKey, logicTree, revealBranch, treeView, type Branches, type Entry } from './logic-tree.ts'
 
 export type StudioActions = {
   pick:(id:string,file?:string)=>void, save:()=>void, inspect?:()=>void, note:()=>void, exception:()=>void
   visit?:(boardId:string,node?:string,file?:string)=>void, catalog?:()=>void
+  missing?:ReadonlyMap<string,number>, loadMaps?:(keys:string[])=>void
 }
 
-type Entry = {owner?:string,id:string,label:string,extra?:string,children?:Entry[],note?:string}
 const openFiles = new Set(['','src/','src/mod/'])
-function initialBranches(board:Board) {
-  const id = root(board).id
-  return new Set([id,...children(board,id).map(n=>n.id)])
-}
-let openLogic:{board:string,branches:Set<string>} | undefined
+let openLogic:Branches & {board:string} | undefined
 const parent = (p:string)=>p.slice(0,p.lastIndexOf('/')+1)
 const fileName = (p:string)=>p.split('/').at(-1)!
 
@@ -94,18 +91,38 @@ function sourceTree(context:ProjectContext,purpose:Record<string,string>) {
   return {source,paths,trail,matches,selection}
 }
 
-function tree(selector:string,root:Entry,expanded:Set<string>,current:string,trail:string[],choose:(id:string)=>void) {
+function treeButtons(selector:string) {
+  const head = el(selector+' .tree-head')
+  const collapse = head.querySelector<HTMLButtonElement>('[data-step="collapse"]') ?? head.querySelector('button')!
+  const expand = head.querySelector<HTMLButtonElement>('[data-step="expand"]') ?? document.createElement('button')
+  if (!expand.parentNode) collapse.before(expand)
+  for (const [button,step,text,label] of [[expand,'expand','+','展开一层'],[collapse,'collapse','−','收起一层']] as const) {
+    button.dataset.step = step
+    button.type = 'button'
+    button.textContent = text
+    button.title = label
+    button.setAttribute('aria-label',label)
+    button.disabled = true
+    button.onclick = null
+  }
+  return {expand,collapse}
+}
+
+function tree(selector:string,root:Entry,state:Branches,current:string,trail:string[],choose:(id:string)=>void,
+    tools?:Pick<StudioActions,'missing'|'loadMaps'|'visit'>) {
   const host = el(selector)
   const list = el(selector+' .tree-list')
   const query = el<HTMLInputElement>(selector+' input')
   const file = selector==='#sourceTree'
+  const buttons = treeButtons(selector)
+  const expanded = state.branches
+  let filtered:ReturnType<typeof filterTree>|undefined
   let marks:SourceHint[] = []
   let onlyMarked = false
-  const folded = new Set<string>()
   const filter = action('',()=>{
     onlyMarked = !onlyMarked
     filter.setAttribute('aria-pressed',String(onlyMarked))
-    draw(!onlyMarked)
+    search(!onlyMarked)
   },'source-filter')
   if (file) {
     host.querySelector('.source-filter')?.remove()
@@ -117,42 +134,53 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
   if (changed) {
     host.dataset.current = current
     query.value = ''
-    for (const id of trail) expanded.add(id)
+    revealBranch(state,trail)
+  }
+  const folder = (e:Entry)=>file && (e.id==='' || e.id.endsWith('/'))
+  const relatedTo = (e:Entry)=>marks.filter(h=>folder(e) ? h.path.startsWith(e.id) : h.path===e.id)
+  function search(reveal=false) {
+    const q = query.value.trim().toLowerCase()
+    filtered = q || onlyMarked ? filterTree(root,expanded,e=>
+      (!onlyMarked || !!relatedTo(e).length) && (!q || [e.label,e.extra,e.note,file?e.id:''].some(t=>t?.toLowerCase().includes(q)))) : undefined
+    draw(reveal)
   }
   function draw(reveal=false) {
     const scroll = list.scrollTop
     list.replaceChildren()
-    const q = query.value.trim().toLowerCase()
-    function matches(e:Entry):boolean {
-      return [e.label,e.extra,e.note,file?e.id:''].some(t=>t?.toLowerCase().includes(q)) || !!e.children?.some(matches)
+    const activeState = filtered ?? state
+    const view = treeView(filtered?filtered.tree:root,activeState,tools?.missing)
+    function change(step:'expand'|'collapse',id?:string) {
+      const keys = changeBranches(view,activeState,step,id)
+      if (keys.length) return tools?.loadMaps?.(keys)
+      draw()
     }
-    function append(e:Entry,level:number) {
-      if (q && !matches(e)) return
-      const branch = !!e.children?.length
-      const related = marks.filter(h=>branch ? h.path.startsWith(e.id) : h.path===e.id)
-      if (onlyMarked && !related.length) return
-      const open = !!q || (onlyMarked ? !folded.has(e.id) : expanded.has(e.id))
+    for (const step of ['expand','collapse'] as const) {
+      buttons[step].disabled = !view[step].length
+      buttons[step].onclick = ()=>change(step)
+    }
+    for (const {entry:e,level,branch,open} of view.rows) {
+      const related = relatedTo(e)
       const line = part('div','','tree-line')
-      line.style.paddingLeft = 5+level*12+'px'
-      function toggle() {
-        if (onlyMarked) {
-          if (open) folded.add(e.id)
-          else folded.delete(e.id)
-        } else if (open) expanded.delete(e.id)
-        else expanded.add(e.id)
-        query.value = ''
-        draw()
-      }
+      line.dataset.level = String(level)
+      line.style.paddingLeft = 'min('+(5+level*12)+'px,45%)'
+      const toggle = ()=>change(open?'collapse':'expand',e.id)
       if (branch) {
         const arrow = action('',toggle,'disclosure','down')
         arrow.setAttribute('aria-expanded',String(open))
-        arrow.setAttribute('aria-label',(open?'折叠':'展开')+e.label)
+        arrow.setAttribute('aria-label',(open?'折叠':e.load?.length?'读取分图并展开':'展开')+e.label)
         line.append(arrow)
       }
       const b = action('',()=>{
-        if (file && branch) {
+        if (e.preview) return tools?.visit?.(e.preview.board,e.preview.node)
+        if (folder(e)) {
           const owner = e.owner
-          if (!owner || (open && e.id===current)) return toggle()
+          if (!owner || (open && e.id===current)) {
+            if (branch) return toggle()
+            for (const id of filtered?.branches??[]) expanded.add(id)
+            expanded.add(e.id)
+            query.value = ''
+            return search()
+          }
           expanded.add(e.id)
           query.value = ''
           choose(e.id)
@@ -164,17 +192,21 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
         }
         query.value = ''
         choose(e.id)
-      },'tree-entry',file && branch?'folder':'')
-      if (file && !branch) {
+      },'tree-entry',folder(e)?'folder':'')
+      if (file && !folder(e)) {
         const ext = e.label.split('.').at(-1)!
         b.append(part('small',({ts:'TS',mjs:'JS',html:'<>',json:'{}',css:'#',md:'MD'} as Record<string,string>)[ext] ?? '·',ext))
       }
       if (file) {
-        if (branch) b.dataset.dir = e.id
+        if (folder(e)) b.dataset.dir = e.id
         else b.dataset.file = e.id
-      } else b.dataset.logic = e.id
-      b.title = [file && e.id || e.label,e.extra,e.note].filter(Boolean).join('\n')
+      } else {
+        b.dataset.logic = e.preview?.node ?? e.id
+        if (e.preview) b.dataset.preview = e.preview.map
+      }
+      b.title = [file && e.id || e.label,e.extra!==e.label && e.extra,e.note,e.preview && '打开分图 · '+e.preview.map].filter(Boolean).join('\n')
       b.append(part('span',e.label))
+      if (e.preview) b.append(part('small','↗','preview-link'))
       if (related.length && e.id) {
         const exact = related.some(h=>h.direct)
         const tag = branch ? String(related.length) : exact ? '●' : '◇'
@@ -192,9 +224,7 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
       } else if (trail.includes(e.id)) line.classList.add('ancestor')
       line.append(b)
       list.append(line)
-      if (branch && open) for (const child of e.children!) append(child,level+1)
     }
-    append(root,0)
     if (!list.childElementCount) list.append(part('div','没有匹配项','hint'))
     list.scrollTop = scroll
     const active = list.querySelector('.current')
@@ -203,19 +233,8 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
       if (rect.top<bounds.top || rect.bottom>bounds.bottom) list.scrollTop += rect.top-bounds.top-bounds.height/2
     }
   }
-  el(selector+' .tree-head button').onclick = ()=>{
-    if (onlyMarked) {
-      folded.clear()
-      for (const dir of host.querySelectorAll<HTMLElement>('[data-dir]')) if (dir.dataset.dir) folded.add(dir.dataset.dir)
-    } else {
-      expanded.clear()
-      expanded.add(root.id)
-    }
-    query.value = ''
-    draw()
-  }
-  query.oninput = ()=>{ list.scrollTop = 0; draw(!query.value) }
-  draw(changed)
+  query.oninput = ()=>{ list.scrollTop = 0; search(!query.value) }
+  search(changed)
   return (hints:SourceHint[])=>{
     marks = hints
     filter.hidden = !marks.length
@@ -223,7 +242,7 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
     const direct = marks.filter(h=>h.direct).length
     filter.replaceChildren(part('span','● 关联 '+direct),part('span','◇ 可能 '+(marks.length-direct)))
     filter.setAttribute('aria-pressed',String(onlyMarked))
-    draw(changed)
+    search(changed)
   }
 }
 
@@ -266,7 +285,7 @@ function sizes(state:State,save:()=>void) {
 }
 
 const visiblePaths = new Map<string,boolean>()
-function treeSwitch(context:ProjectContext,catalog=false) {
+function treeSwitch(context:ProjectContext,catalog=false,keep=false) {
   const switches = el('#treeSwitch').querySelectorAll('button')
   const source = el('#sourceTree')
   const grip = el('#sourceTree + .grip')
@@ -282,34 +301,17 @@ function treeSwitch(context:ProjectContext,catalog=false) {
     switches.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
   }
   switches.forEach((b,i)=>b.onclick=()=>show(i))
-  show(2)
+  const current = el('#workspace').dataset.tree
+  show(keep && current==='logic'?1:keep && current==='files' && !source.hidden?0:2)
   return {show,display}
-}
-
-function levelsOf(board:Board) {
-  const levels = new Map<string,Item[]>()
-  for (const n of board.items) if (n.parent) {
-    const list = levels.get(n.parent) ?? []
-    list.push(n)
-    levels.set(n.parent,list)
-  }
-  return levels
-}
-
-function logicTree(board:Board,context:ProjectContext,catalog=false) {
-  const levels = levelsOf(board)
-  function logic(node:Item):Entry {
-    return {id:node.id,label:catalog?node.label:navigationLabel(node,context.targets),extra:node.label,children:levels.get(node.id)?.map(logic),note:node.notes?.at(-1)}
-  }
-  return logic(root(board))
 }
 
 export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint[],
     choose:(id:string,file?:string)=>void,purpose:Record<string,string>) {
-  const logic = logicTree(board,context)
+  const logic = logicTree(board,context.targets,{local:true})
   const index = sourceTree(context,purpose)
   const dirs = new Set(openFiles)
-  const branches = openLogic?.board===board.id ? new Set(openLogic.branches) : initialBranches(board)
+  const branches = openLogic?.board===board.id ? new Set(openLogic.branches) : initialBranches(logic)
   const {show} = treeSwitch(context)
   for (const hint of marks) for (const dir of index.trail(hint.path)) dirs.add(dir)
   for (const key of ['#logicTree','#sourceTree']) delete el(key).dataset.current
@@ -317,8 +319,8 @@ export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint
     const path = pathOf(board,item(board,id)!)
     const scope = index.selection(board,path)
     const active = file ?? scope.active
-    tree('#logicTree',logic,branches,id,path.map(n=>n.id),next=>choose(next))
-    if (index.paths.size) tree('#sourceTree',index.source,dirs,active,index.trail(active),p=>{
+    tree('#logicTree',logic,{branches},id,path.map(n=>n.id),next=>choose(next))
+    if (index.paths.size) tree('#sourceTree',index.source,{branches:dirs},active,index.trail(active),p=>{
       const links = index.matches(p).filter(row=>row.board.id===board.id)
       const same = links.some(row=>row.node.id===scope.owner?.id || row.node.id===id)
       choose(same?id:links[0]?.node.id??id,p)
@@ -332,11 +334,13 @@ export function studio(a:Pick<Controls,'board'|'n'|'pick'|'file'>,state:State,pa
   const {board,n} = a
   const navigate = tools.visit ?? ((id:string,node?:string,file?:string)=>visit(id,node,'review',file))
   const index = sourceTree(context,purpose)
-  if (state.file && !index.paths.has(state.file)) state.file=undefined
+  if (!tools.catalog && state.file && !index.paths.has(state.file)) state.file=undefined
   const scope = index.selection(board,path)
   const active = state.file || scope.active
   a.file = active && !active.endsWith('/') ? active : undefined
-  const {show,display} = treeSwitch(context,!!tools.catalog)
+  const boardKey = logicKey(board,!!tools.visit)
+  const keep = openLogic?.board===boardKey && el('#logicTree').dataset.current===n.id
+  const {show,display} = treeSwitch(context,!!tools.catalog,keep)
   for (const old of document.querySelectorAll('#projectTrees .tree-tool,#sourceTree .source-filter')) old.remove()
   const list = el('#sourceTree .tree-list')
   const input = el<HTMLInputElement>('#sourceTree input')
@@ -373,9 +377,12 @@ export function studio(a:Pick<Controls,'board'|'n'|'pick'|'file'>,state:State,pa
     tools.pick(keep?n.id:link.node.id,file)
   }
   let mark: (marks:SourceHint[])=>void = ()=>{}
-  if (tools.catalog) tools.catalog()
+  if (tools.catalog) {
+    treeButtons('#sourceTree')
+    tools.catalog()
+  }
   else if (index.paths.size) {
-    mark = tree('#sourceTree',index.source,openFiles,active,index.trail(active),file=>{
+    mark = tree('#sourceTree',index.source,{branches:openFiles},active,index.trail(active),file=>{
       const links = index.matches(file)
       const local = links.filter(row=>row.board.id===board.id)
       const match = local.find(row=>row.node===scope.owner || row.node===n) ?? local[0] ?? links[0]
@@ -383,6 +390,8 @@ export function studio(a:Pick<Controls,'board'|'n'|'pick'|'file'>,state:State,pa
       else tools.pick(n.id,file)
     })
   } else {
+    treeButtons('#sourceTree')
+    input.oninput = null
     list.replaceChildren(part('div',context.library?'进入工程后查看关联路径。':'通过「关联图与文件」绑定工程路径。','hint'))
     if (context.library) {
       const roots = context.roots ?? []
@@ -390,11 +399,12 @@ export function studio(a:Pick<Controls,'board'|'n'|'pick'|'file'>,state:State,pa
       list.append(action('所有工程',()=>el('#projectMenu').click(),'tree-tool'))
     }
   }
-  if (openLogic?.board!==board.id) {
-    openLogic = {board:board.id,branches:initialBranches(board)}
+  const logic = logicTree(board,context.targets,{catalog:!!tools.catalog,missing:tools.loadMaps?tools.missing:undefined})
+  if (openLogic?.board!==boardKey) {
+    openLogic = {board:boardKey,branches:initialBranches(logic)}
     delete el('#logicTree').dataset.current
   }
-  tree('#logicTree',logicTree(board,context,!!tools.catalog),openLogic.branches,n.id,path.map(p=>p.id),a.pick)
+  tree('#logicTree',logic,openLogic,n.id,path.map(p=>p.id),a.pick,{...tools,visit:navigate})
   sizes(state,tools.save)
   const rows = el('#relationRows')
   rows.replaceChildren()

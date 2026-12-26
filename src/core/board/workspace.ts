@@ -190,11 +190,12 @@ export function descendants(boards:Board[],links:Edge[],start:string) {
   for (const id of seen) for (const l of links) if (l.from===id && l.kind==='child') seen.add(l.map)
   return boards.filter(b=>seen.has(keyOf(b)))
 }
-export function rollup(boards:Board[],links:Edge[],start:string,meta?:Workspace) {
+export function rollup(boards:Board[],links:Edge[],start:string,meta?:Workspace,sizes?:ReadonlyMap<string,number>) {
   const all = descendants(boards,links,start)
   const seen = new Set(all.map(keyOf))
   const items = all.flatMap(b=>b.items)
-  return {maps:all.length,nodes:items.length,pending:meta?meta.maps.reduce((sum,m)=>sum+(seen.has(m.id)?m.pending?.length??0:0),0):items.filter(pending).length,
+  const nodes = sizes?.size ? all.reduce((sum,b)=>sum+(sizes.get(keyOf(b))??b.items.length),0) : items.length
+  return {maps:all.length,nodes,pending:meta?meta.maps.reduce((sum,m)=>sum+(seen.has(m.id)?m.pending?.length??0:0),0):items.filter(pending).length,
     accepted:items.filter(n=>n.state==='采纳').length,rejected:items.filter(n=>n.state==='驳回').length}
 }
 export function pack(boards:Board[],current:Board) {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.0
+
+- The GitHub workbench automatically uses an [optional map index](AGENT-GUIDE.md#private-github-projects) in the same private repository when it matches the package on `main`. The directory and home map load first. Other maps load when you open them. Revisiting a map at the same commit reuses the copy in memory.
+- Navigate bound files and tests by their exact directory paths. Search by original filename or Chinese display label. The business tree previews child nodes and both panes have level controls.
+- Dynamic focus now previews the next level on maps whose entries all open submaps. Search across the project from the map library.
+- Repositories without an index still open the full package. Full exports and proposal reviews use the original `project.workspace.json`. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
+- GitHub 工作台会自动识别同一私库中与 `main` 上工程包匹配的[可选分图索引](AGENT-GUIDE.md#private-github-projects)，先加载目录和首页，打开其他图时再读取内容。同一提交下切回已打开的图时，会复用内存中的内容。
+- 工程目录按原路径展示关联文件与测试，可查原名、中文备注或路径。业务树自动预览下一级，两栏均可逐层展开和收起。
+- 分图入口全部指向子图时，动态焦点直接预览下一层。需要跨图定位时，在工程图集选择「搜索全部节点」。
+- 没有索引的仓库仍会加载完整工程包。导出完整工程或审阅提案时，工作台会读取原始的 `project.workspace.json`。桌面客户端沿用 v2.1.0。
+
 ## 2.4.2
 
 - Resume staged GitHub edits and the batch note after restarting your browser. Reopen the same site and repository with the same browser profile and GitHub account. If `main` has moved, you can only export or discard the old batch. Unsent single-node messages stay in memory.

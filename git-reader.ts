@@ -1,3 +1,6 @@
+import {fileTree} from './git-file-tree.ts'
+import {fileTarget} from './git-file-index.ts'
+import type {PageBook} from './git-pages.ts'
 import {mountTheme} from './src/shared/ui/theme.ts'
 import {panelControls} from './src/app/workbench.ts'
 import {github,repositories} from './git-client.ts'
@@ -5,7 +8,7 @@ import {catalogView,mapGroups} from './git-directory.ts'
 import {applyBatch,parseBatch,type Batch,type Edit} from './git-batch.ts'
 import {makeBatch,stash,validateDraft} from './git-stage.ts'
 import {editNode,reviewEdits,tools,type Tool} from './git-editor.ts'
-import {navigation} from './git-navigation.ts'
+import {navigation,searchNodes} from './git-navigation.ts'
 import {finishSignIn,restoreSignIn,signIn,type Login} from './git-login.ts'
 import {compare,parseRequest,project,requestFor,review,type Decision,type Project,type Request} from './git-review.ts'
 import {item,root,pathOf,type Board,type Item} from './src/core/board/desk-data.ts'
@@ -36,7 +39,7 @@ const metadata = ()=>working.data.maps.find(m=>m.id===keyOf(board))!
 let issues:Awaited<ReturnType<typeof api.issues>> = []
 let candidate:{number:number,request:Request|Batch,diff:ReturnType<typeof compare>}|undefined
 let busy = false
-let showBindings = false
+let book:PageBook
 let granted:string[] = [], loginToken:Login['token'] = '', repository = ''
 const repositoryIds = new Map<string,number>()
 const session = ()=>typeof loginToken==='string'?undefined:loginToken
@@ -53,6 +56,7 @@ function notify(text:string,error=false) {
   const host = reader.hidden ? el('#error') : status
   host.textContent = text
   host.classList.toggle('error',error)
+  if (error && !reader.hidden) notice(text)
 }
 function run(task:()=>Promise<void>) {
   if (busy) return
@@ -113,12 +117,36 @@ function updateDraft(task:()=>void) {
   busy = modal.inert = true
   void storage.exclusive(task).catch(fail).finally(()=>{ busy = modal.inert = false })
 }
-function show(project:Project,key?:string,id?:string) {
+function show(project:Project,key?:string,id?:string,file?:string) {
   working = project
   all = [...working.boards.values()]
-  navigate = navigation(working,()=>board,select)
+  navigate = navigation(working,()=>board,select,()=>run(async()=>{
+    await complete()
+    searchNodes(working,select)
+  }))
   const target = working.boards.get(key ?? '') ?? working.boards.get(working.data.root)!
-  select(target,id)
+  select(target,id,file)
+}
+function redisplay(key:string,id?:string,file?:string) {
+  main = book.main
+  show(changes && !warning?preview(changes):main,key,id,file)
+  notify(warning || book.progress,!!warning)
+}
+async function complete() {
+  notify('正在核对完整工程包…')
+  await book.everything()
+  redisplay(keyOf(board),node.id,state.file)
+}
+function openFile(file:string) {
+  run(async()=>{
+    const paths = await book.paths()
+    await book.ensureMany((paths.get(file)??[]).map(i=>main.data.maps[i]!.id))
+    main = book.main
+    const next = changes && !warning?preview(changes):main
+    const hit = fileTarget(next.data,file,keyOf(board),node.id)
+    show(next,hit.key,hit.id,file)
+    notify(warning || book.progress,!!warning)
+  })
 }
 function preview(batch:Batch) {
   return project({sha:main.sha,workspace:applyBatch(main.data,batch)})
@@ -155,8 +183,9 @@ function undoLast() {
 function startEdit(tool:Tool,file?:string) {
   if (busy || currentFolder() || warning) return
   const edit = ()=>editNode(working,board,node.id,tool,entry=>updateDraft(()=>stage(entry)),file)
-  if (changes) edit()
+  if (changes && tool!=='attachMap') edit()
   else run(async()=>{
+    if (tool==='attachMap' && book.missing.size) await complete()
     await storage.identify()
     storage.assertCurrent()
     notify('点击「暂存修改」后，同一浏览器重开仓库可继续编辑')
@@ -182,9 +211,11 @@ function checklist() {
           storage.assertCurrent()
           const current = await api.read()
           if (current.sha!==main.sha) {
-            await refresh(api,repository,project(current))
+            await refresh(api)
             throw Error(warning || '主分支已变化，请重新核对。')
           }
+          const verified = await book.verify(current)
+          applyBatch(verified.data,changes!)
           const existing = (await api.issues()).find(i=>i.body===body && i.state==='open')
           const number = await storage.exclusive(async()=>{
             storage.assertCurrent()
@@ -207,7 +238,7 @@ stageList.onclick = checklist
 el('#undo').onclick = undo
 function bindDesk() {
   document.body.classList.add('studio')
-  state.view.collapsed = innerHeight<920 && !working.data.maps.some(m=>m.bindings?.length)
+  state.view.collapsed = innerHeight<920 && !book.bindings && !working.data.maps.some(m=>m.bindings?.length)
   if (innerWidth<=760 && catalogView(working.boards.get(working.data.root)!,working.boards)) state.pane = 'graph'
   el('#reader header').insertBefore(el('#themeButton'),el('#help'))
   el('#reader nav').append(el('#session'))
@@ -227,18 +258,21 @@ function bindDesk() {
   el('#close').onclick = ()=>modal.close()
   el('#undo').hidden = true
   el('#guide article').replaceChildren(
-    text('点左侧图集切图，或从「架构与业务」定位节点。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
+    text('点顶部图名切图。工程目录按实际路径列出已关联文件，可查中文备注和原名。选中业务节点自动预览下级，＋ 和 − 逐层展开或收起。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
     text('点「暂存修改」将改动和批次说明保存在此浏览器。用同一账号重开仓库可继续编辑。单条留言只留在当前页面。点顶部「暂存」核对、导出或合发一条 Issue。发送成功或放弃后清空本批暂存。'),
     el('#guide dl'))
   el('[data-tab=review]').textContent='确认'
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.onclick = ()=>tab(b.dataset.tab!)
-  el('#share').onclick = ()=>download('project.workspace.json',main.data)
+  el('#share').onclick = ()=>run(async()=>{
+    await complete()
+    download('project.workspace.json',main.data)
+  })
   el('#share').title = '导出当前主分支的工程包'
   el('#summaryBtn').onclick = ()=>{
-    const summary = rollup(all,edges(all),working.data.root,working.data)
+    const summary = rollup(all,edges(all),working.data.root,working.data,book.missing)
     const {labels} = mapGroups(working.boards,working.data.root)
     open('回看结果',text(summary.maps+' 张图 · '+summary.nodes+' 个节点 · 待审 '+summary.pending),
-      ...all.map(b=>action(labels.get(keyOf(b))+' · '+b.items.length+' 节点',()=>select(b),'card')),
+      ...all.map(b=>action(labels.get(keyOf(b))+' · '+(book.missing.get(keyOf(b))??b.items.length)+' 节点',()=>select(b),'card')),
       action('导出主分支工程包',()=>el('#share').click(),'primary'))
   }
   panelControls(state,pane,()=>{})
@@ -248,6 +282,15 @@ function pick(id:string,file?:string) { select(board,id,file) }
 function visit(id:string,target?:string,file?:string) { select(all.find(b=>b.id===id)!,target,file) }
 function select(target:Board,id?:string,file?:string) {
   modal.close()
+  const key = keyOf(target)
+  if (book.missing.has(key)) {
+    run(async()=>{
+      notify('正在读取「'+root(target).label+'」…')
+      await book.ensure(key)
+      redisplay(key,id,file)
+    })
+    return
+  }
   if (!board || keyOf(target)!==keyOf(board)) {
     const {panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing} = state.view
     state.view = {...defaultView(),panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing}
@@ -264,21 +307,24 @@ function select(target:Board,id?:string,file?:string) {
   const path = pathOf(shown,node)
   el('#library span').textContent = root(board).label
   el('#library').title = '切换脑图 · '+keyOf(board)
-  const bindings = working.data.maps.some(m=>m.bindings?.length)
-  const paths = bindings && showBindings
+  const bindings = book.bindings || working.data.maps.some(m=>m.bindings?.length)
+  const active = state.file || node.files?.[0]?.file
   studio({board:shown,n:node,pick},state,path,projectContext(all,shown),{},{
-    visit,pick,catalog:paths?undefined:navigate,save:()=>{},note:()=>startEdit('annotate'),exception:()=>startEdit('exception')
+    visit,pick,save:()=>{},note:()=>startEdit('annotate'),exception:()=>startEdit('exception'),
+    catalog:bindings?()=>fileTree(book,working,active,openFile,()=>run(complete),message=>notify(message,true)):navigate,
+    missing:book.missing,loadMaps:keys=>run(async()=>{
+      await book.ensureMany(keys)
+      redisplay(keyOf(board),node.id,state.file)
+    })
   })
-  if (bindings) el('#logicTree input').after(action(paths?'查看工程图集':'查看关联路径',()=>{
-    showBindings = !paths
-    const input = el<HTMLInputElement>('#sourceTree input')
-    input.value = ''
-    input.placeholder = '查文件或函数'
-    input.setAttribute('aria-label',input.placeholder)
-    el('#sourceTree .tree-list').replaceChildren()
-    pick(node.id)
-    el('#treeSwitch button').click()
-  },'tree-tool'))
+  if (book.missing.size && bindings && !state.file) {
+    const title = el('#relationTitle')
+    title.textContent += ' · 已加载范围'
+    title.title = '仅统计已加载的分图。点「查全部关联」查询整个工程。'
+    const empty = el('#relationRows').querySelector('.hint')
+    if (empty) empty.textContent = '已加载的分图中暂无关联。点「查全部关联」查询整个工程。'
+    el('#logicTree input').after(action('查全部关联',()=>run(complete),'tree-tool'))
+  }
   el('#conversation').hidden = !!folder
   stageList.hidden = !changes
   stageList.textContent = (volatile?'内存暂存 ':'暂存 ')+count()
@@ -294,12 +340,13 @@ function select(target:Board,id?:string,file?:string) {
   el('#kind').textContent = folder?'图集目录':node.locked?'锁定 · 仅讨论':pending?'待审 · 仅讨论':changes?'暂存预览':'可编辑'
   el('#title').textContent = node.label
   el('#saved').textContent = changes?'GitHub · 暂存 '+count()+' 项':'GitHub · 第 '+board.revision+' 版'
+  el('#saved').textContent += ' · '+book.progress
   el('#saved').title = '仓库内容只读，修改由 Agent 提交'
   const details = el('#details')
   details.replaceChildren()
-  workspaceNavigation(shown,node,all,true,(b,id)=>select(working.boards.get(keyOf(b))!,id),details,working.data)
+  workspaceNavigation(shown,node,all,true,(b,id)=>select(working.boards.get(keyOf(b))!,id),details,working.data,book.missing)
   if (catalog && node===root(shown) && catalog.folders.size) {
-    const stats = rollup(all,edges(all),keyOf(board),working.data)
+    const stats = rollup(all,edges(all),keyOf(board),working.data,book.missing)
     details.append(caption('分支进展 · '+stats.maps+' 图 · 待审 '+stats.pending))
     for (const [key,f] of catalog.folders)
       details.append(action(f.name+' · '+f.entries.length+' 张',()=>pick(key),'card portal'))
@@ -377,11 +424,13 @@ async function loadIssues(result:string) {
     notify(result+' · Issues 未刷新。'+(e instanceof Error?e.message:''),true)
   }
 }
-async function refresh(client:ReturnType<typeof github>,name=repository,current?:Project) {
-  const snapshot = current ?? project(await client.read())
+async function refresh(client:ReturnType<typeof github>,name=repository,current?:PageBook) {
+  const next = current ?? await client.open()
   const first = reader.hidden
   const key = board && keyOf(board), id = node?.id
-  main = working = snapshot
+  if (key && next.main.boards.has(key)) await next.ensure(key)
+  book = next
+  main = working = book.main
   api = client
   repository = name
   clearLogin()
@@ -398,14 +447,16 @@ async function refresh(client:ReturnType<typeof github>,name=repository,current?
   if (changes) {
     if (changes.baseCommit!==main.sha) warning = '主分支已变化。请先导出旧暂存并放弃，再基于新版编辑。'
     else {
-      try { working = preview(changes) }
-      catch { warning = '无法重放修改，请导出暂存并放弃。' }
+      try {
+        await book.restore(changes)
+        main = book.main
+        working = preview(changes)
+      } catch { main = working = book.main; warning = '暂存未能加载，请重试刷新。仍无法恢复时，请先导出再放弃。' }
     }
   }
   el('#welcome').hidden = el('#landing').hidden = true
   if (reader.hidden) bindDesk()
   reader.hidden = el('#session').hidden = status.hidden = false
-  showBindings = false
   el('#project').textContent = repository
   el('#version').textContent = 'main · '+main.sha.slice(0,8)
   show(working,key,id)
@@ -431,7 +482,7 @@ async function readDiff(number:number,req:Request|Batch) {
     if (e instanceof Error && e.message.includes('404')) throw Error('尚未找到提案分支，请等待 Agent 推送后再查看')
     throw e
   }
-  return compare(main,project(proposed),req)
+  return compare(project(current),project(proposed),req)
 }
 function respond(decision:Decision) {
   run(async()=>{
@@ -455,7 +506,7 @@ el('#discuss').onclick = ()=>respond('discuss')
 el('#send').onclick = ()=>changes?checklist():run(async()=>{
   if (currentFolder()) throw Error('请选择真实节点再留言')
   const req = requestFor(main.sha,board,node.id,message.value)
-  if ((await api.read()).sha!==main.sha) throw Error('主分支已变化，请保留留言并刷新后重试')
+  if (await api.head()!==main.sha) throw Error('主分支已变化，请保留留言并刷新后重试')
   const number = await api.issue('[Mindmap] '+keyOf(board)+' / '+node.id,JSON.stringify(req,null,2))
   message.value = ''
   draft.delete(draftKey())
@@ -491,7 +542,7 @@ el('#rescan').onclick = ()=>run(discover)
 async function openRepository(name:string) {
   if (!granted.includes(name)) throw Error('请从授权列表中选择仓库')
   const client = github(name,loginToken,repositoryIds.get(name))
-  const snapshot = project(await client.read())
+  const snapshot = await client.open()
   const saved = session()?.lastRepository()===client.repositoryId || session()?.remember(client.repositoryId)
   await refresh(client,name,snapshot)
   if (saved===false) notify('浏览器未能记住仓库，请允许本站使用本地存储。',true)

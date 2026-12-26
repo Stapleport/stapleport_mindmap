@@ -117,3 +117,27 @@ agent_inbox review --issue 7
 ```
 
 A `mindmap-review/1` comment binds a decision and message to baseCommit and proposalCommit. Only the trusted user’s replies count. A rejection is final for this proposal. Pending, discussion, rejection, unclear identity or stale commits stop integration. A new attempt needs a new issue. Before integrating, confirm the exact remote and local commits, inspect the full diff and recheck the decision. With explicit authorization and a clean, current main, fast-forward to the reviewed commit ID and publish without force. The CLI never pushes, merges or posts a comment. The reviewer can close the issue on GitHub. Reopen the project to read the new `main`.
+
+### Load large projects one map at a time
+
+The optional `mindmap-pages` branch in the same private data repository contains an index, home map, short previews and individual map files. Treat the entire branch and its history as private project data. Keep it out of the application repository and the web build. The original package on `main` remains authoritative.
+
+When the package contains file bindings, the indexer also writes `files.json`. It lists relative paths from bindings and their tests, grouped by directory with pointers to the relevant maps. The index header records the top level, path count and digest. The indexer never walks a source tree or copies file contents. The client generates display labels locally. Opening a file from this tree loads the maps that link to it. Regenerate an older index to enable this lookup without a full package read.
+
+After each approved update to `main`, refresh the remote tracking refs in the dedicated data clone. Check that both origin URLs point to the expected private repository. Set `reviewed_main_sha` to the full 40-character commit ID you reviewed. The indexer checks the private repository, its current main commit and the previous generated tree. It only writes a local branch. Keep that branch free of manual edits.
+
+```sh
+git -C "$data" remote get-url --push origin
+git -C "$data" fetch --no-tags origin
+git -C "$data" rev-parse --verify origin/main
+node page-index.mjs --dir "$data" --repo owner/data-repo --commit "$reviewed_main_sha"
+git -C "$data" ls-tree -r --name-only refs/heads/mindmap-pages
+```
+
+Review the output and publish the generated commit only with authorization for the private data repository. If the remote has advanced, fetch and repeat the check. Never force the update.
+
+```sh
+git -C "$data" push --no-follow-tags --recurse-submodules=no origin refs/heads/mindmap-pages:refs/heads/mindmap-pages
+```
+
+The workbench automatically falls back to the pinned package if the index is absent or targets a different main commit. It checks each requested map against the index and rejects mismatched content. Export, project-wide search, full path lookup and batch checks can still read the full package. The browser never needs permission to push.

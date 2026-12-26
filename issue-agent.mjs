@@ -36,9 +36,7 @@ function parseOptions([command, ...args]) {
     opts[key] = args[i+1]
   }
   requireValue(required.every(key => Object.hasOwn(opts,key)) && isAbsolute(opts.dir), usage)
-  const [owner,name,...rest] = opts.repo.split('/')
-  requireValue(login.test(owner) && name && /^[a-zA-Z0-9_.-]{1,100}$/.test(name) && !['.','..'].includes(name)
-    && !rest.length && login.test(opts.trusted), 'Invalid repository or trusted login')
+  requireValue(login.test(opts.trusted), 'Invalid repository or trusted login')
   if (opts.issue) requireValue(/^[1-9][0-9]*$/.test(opts.issue) && Number.isSafeInteger(Number(opts.issue)), 'Invalid issue number')
   return opts
 }
@@ -161,20 +159,21 @@ function batchSource({source,rawNumbers},next) {
   return updated
 }
 
-function run(command,args,dir,input) {
+function run(command,args,dir,input,{allowExit1 = false} = {}) {
   const env = {...process.env,GH_PROMPT_DISABLED:'1',GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_OPTIONAL_LOCKS:'0',GIT_ALLOW_PROTOCOL:''}
   for (const key of ['GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_COMMON_DIR','GIT_OBJECT_DIRECTORY','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_NAMESPACE']) delete env[key]
   const result = spawnSync(command,args,{cwd:dir,env,input,timeout:30000,maxBuffer:64*1024*1024})
-  requireValue(result.status === 0, command === 'gh' ? 'GitHub GET failed. Check gh login and repository access (Contents read, Issues read).' : 'Git failed. Check clone, local refs, identity and branch availability.')
+  if (allowExit1 && result.status === 1) return null
+  requireValue(result.status === 0, command === 'gh' ? 'GitHub GET failed. Check gh login and repository access.' : 'Git failed. Check clone, local refs, identity and branch availability.')
   return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(result.stdout)
 }
 
-function github(path) {
+export function github(path) {
   const response = run('gh',['api','--hostname','github.com','--method','GET',path])
   try { return JSON.parse(response) } catch { throw Error('Invalid GitHub response') }
 }
 
-function projectAt(git,commit) {
+export function projectAt(git,commit) {
   requireValue(sha.test(commit), 'Invalid commit')
   const entry = git(['ls-tree','-z',commit])
   const match = /^(100(?:644|755) blob [a-f0-9]{40}\t\.gitignore\0)?(100(?:644|755)) blob [a-f0-9]{40}\t([^\0]+)\0$/.exec(entry)
@@ -204,17 +203,32 @@ function* pages(get,path) {
   }
 }
 
+export function openClone(dir,repo,{checkPush = false} = {}) {
+  const [owner,name,...rest] = repo.split('/')
+  requireValue(isAbsolute(dir) && login.test(owner) && name && /^[a-zA-Z0-9_.-]{1,100}$/.test(name)
+    && !['.','..'].includes(name) && !rest.length, 'Invalid repository or clone path')
+  const git = (args,input,options) => run('git',['-c','core.hooksPath=/dev/null',...args],dir,input,options)
+  requireValue(realpathSync(git(['rev-parse','--show-toplevel']).trimEnd()) === realpathSync(dir), 'Expected the root of a clone')
+  const target = repo.toLowerCase()
+  for (const options of checkPush ? [[],['--push']] : [[]]) {
+    const origin = git(['remote','get-url','--all',...options,'origin']).replace(/\r?\n$/,'').toLowerCase()
+    requireValue(['https://github.com/','git@github.com:','ssh://git@github.com/'].some(prefix =>
+      origin === prefix+target || origin === prefix+target+'.git'), 'Origin does not match --repo')
+  }
+  return git
+}
+
+export function checkPrivate(metadata,repo) {
+  requireValue(metadata?.private === true && metadata.visibility === 'private'
+    && metadata.full_name?.toLowerCase() === repo.toLowerCase(), 'Expected a private GitHub repository')
+}
+
 export function issueAgent(argv,get = github) {
   const {command,dir,repo,trusted,issue,text} = parseOptions(argv)
-  const git = (args,input) => run('git',['-c','core.hooksPath=/dev/null',...args],dir,input)
-  requireValue(realpathSync(git(['rev-parse','--show-toplevel']).trimEnd()) === realpathSync(dir), 'Expected the root of a clone')
-  const origin = git(['remote','get-url','--all','origin']).trimEnd().toLowerCase()
+  const git = openClone(dir,repo)
   const name = repo.toLowerCase()
-  requireValue(['https://github.com/','git@github.com:','ssh://git@github.com/'].some(prefix =>
-    origin === prefix+name || origin === prefix+name+'.git'), 'Origin does not match --repo')
   const root = 'repos/'+repo
-  const metadata = get(root)
-  requireValue(metadata.private === true && metadata.visibility === 'private' && metadata.full_name?.toLowerCase() === name, 'Expected a private GitHub repository')
+  checkPrivate(get(root),repo)
   const remote = branch => get(root+'/git/ref/heads/'+branch).object?.sha
   const local = ref => git(['rev-parse','--verify',ref]).trim()
   const base = local('refs/remotes/origin/main')

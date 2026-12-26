@@ -43,12 +43,12 @@ export const modules:Module[] = [
     gap:'静态依赖只能提示复查范围。跨仓调用和运行时行为还要单独取证。',
     files:[
       ...src('core/project','v2-project rules'),
-      ...src('mod/engineering','v2-panel v2-columns studio projects.d'),
+      ...src('mod/engineering','v2-panel v2-columns studio logic-tree projects.d'),
       ...src('mod/engineering/trace','evidence desk-source'),
       ...src('app','trace'),
       'architecture.mjs','project-index.mjs','src/mod/engineering/trace/trace.css','src/mod/engineering/v2.css','src/mod/engineering/studio.css','trace.html',
       ...['editor/v1','storage/v1','storage/v2'].map(path=>'examples/'+path+'/src/save.ts')],
-    tests:tests('project trace'), design:purpose+'1/0'
+    tests:tests('project trace logic-tree'), design:purpose+'1/0'
   },
   {
     id:'decisions', label:'改图、确认与归档', goal:'需求变动时，如何看清影响、分批决定，以后还能找回原分支？',
@@ -94,10 +94,10 @@ export const modules:Module[] = [
       ...src('shared/ui','navigation'),'src/core/board/maps.json','src/mod/delivery/map-findings.json','src/mod/delivery/reader.css',
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
-      'git.html','git-reader.ts','git-review.ts','git-client.ts','git-login.ts','github-login.mjs','issue-agent.mjs',
-      'git-directory.ts','git-navigation.ts','git-batch.ts','git-stage.ts','git-editor.ts',
+      'git.html','git-reader.ts','git-review.ts','git-client.ts','git-login.ts','github-login.mjs','issue-agent.mjs','page-index.mjs','git-pages.ts',
+      'git-directory.ts','git-navigation.ts','git-filename.ts','git-file-index.ts','git-file-tree.ts','git-batch.ts','git-stage.ts','git-editor.ts',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
-    tests:tests('environment git-client git-review git-login git-directory git-layout git-batch git-stage preference github-login issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
+    tests:tests('environment git-client git-filename git-file-index git-pages git-review git-login git-directory git-layout git-batch git-stage preference github-login issue-agent page-index library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },
   {
     id:'windows', label:'多窗口对照（本机 bk）', goal:'本机开启分窗后，怎样跟随同一节点并保留各自的视野？',

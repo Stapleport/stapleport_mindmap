@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.4.2](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.2) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.5.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.0) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -24,11 +24,15 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 
 ## Propose edits to a private GitHub project
 
-1. Put an inspected export named `project.workspace.json` at the root of `main` in a dedicated private repository with Issues enabled. Track only the export and an optional `.gitignore`. Existing workbench copies remain independent.
+1. Put an inspected export named `project.workspace.json` at the root of `main` in a dedicated private repository with Issues enabled. The package alone is enough to get started. Existing workbench copies remain independent.
 2. Open the [GitHub workbench](https://mindmap.stapleport.com/git.html) and select **使用 GitHub 登录**. The first time, follow **安装或调整授权** to [install the app](https://github.com/apps/stapleport-mindmap/installations/new). Choose **Only select repositories** and select just your mind map repository. The app requests Contents read, Issues read and write, and Metadata read. Refresh the list and open the project. Organization owners may need to approve the installation.
 3. Edit text, add nodes, write notes or exceptions, link maps or files, or archive nodes directly on the map. An exception appears as a child node starting with “例外 · ”. You can undo edits and switch maps while you work.
 4. Select **暂存** (Staged changes). Check the edits across all maps, add an optional note and send one Issue, or discard the batch. You can still send a message about a single node. Locked nodes and nodes with pending proposals are open for discussion only.
 5. Authorize and run your [agent](AGENT-GUIDE.md#private-github-projects) separately. Once it publishes a proposal, compare the full batch in the workbench. Accept, reject or discuss it in an Issue comment. The CLI never pushes or merges. Reopen the project after an authorized merge to see the result.
+
+**Navigate by file or topic.** The file tree preserves the folder structure of files and tests linked to map nodes. Search by original path, filename or Chinese label. Clicking a file takes you to a matching node and shows its links. The business tree previews the next level, including linked submaps. Use **+** to expand one level and **−** to collapse the deepest visible level. Click the map title at the top to switch maps. Projects without bindings show the map library in the first pane.
+
+**Open maps on demand.** For a large project, you can [generate a map index](AGENT-GUIDE.md#private-github-projects) in the same private repository. The workbench automatically detects an index that matches the package on `main`. It loads the directory and home map first, then fetches other maps as you open them. Returning to a map at the same commit reuses the copy in memory. Without an index, the workbench opens the full package as before. Use **搜索全部节点** in the map library to search all maps. Export, full search and proposal review use the original `project.workspace.json`.
 
 **Before sending.** Archiving removes the whole branch from the proposed package. Undo it before sending if you need to keep that branch. Split large requests into batches of up to 200 edits and 60,000 characters of JSON each.
 
@@ -42,7 +46,7 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 
 **On a shared browser**, others may read private text and file paths in saved batches. Export and discard each batch before choosing **断开** (Disconnect) or **退出** (Sign out). These clear the workbench session in this browser. Closing the tab can leave you signed in. Revoke app access separately in [GitHub settings](https://github.com/settings/applications).
 
-**Access.** The browser reads the package and posts Issues and comments directly through GitHub. It keeps the full project in memory, never writes repository files and never reads local folders. On static hosts or for read-only access, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived token limited to the repository. Grant Contents read and only the Issues permissions you need. Manual tokens always stay in memory. Without persistent sign-in, GitHub App tokens also stay in memory. In either case, reconnect after a reload.
+**Access.** The browser reads project files and posts Issues and comments directly through GitHub. It keeps downloaded maps in memory, never writes repository files and never reads local folders. On static hosts or for read-only access, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived token limited to the repository. Grant Contents read and only the Issues permissions you need. Manual tokens always stay in memory. Without persistent sign-in, GitHub App tokens also stay in memory. In either case, reconnect after a reload.
 
 **Navigation.** The map list and flat submap lists group maps by directory. For example, `guide/setup` and `guide/faq` appear under `guide`. Directory groups are for navigation only. They follow the same layout as other branches, with the main path running right and siblings stacked below.
 
@@ -67,7 +71,7 @@ For GitHub App sign-in, [deploy a same-origin Worker](SECURITY.md#self-hosting-g
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.4.2 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.2) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.5.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

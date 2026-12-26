@@ -1,3 +1,5 @@
+import {openPages} from './git-pages.ts'
+
 const limit = 16*1024*1024
 const api = 'https://api.github.com'
 const workspacePath = '/contents/project.workspace.json?ref='
@@ -79,7 +81,7 @@ async function readJSON(response:Response):Promise<unknown> {
 }
 
 function requester(base:string,token:Token) {
-  return async function request(route:string|Post) {
+  return async function request(route:string|Post,optional=false) {
     const post = typeof route!=='string'
     const path = post ? route.path : route
     const url = base+path
@@ -92,7 +94,7 @@ function requester(base:string,token:Token) {
           cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),
           headers:{
             Authorization:'Bearer '+access,
-            Accept:path.startsWith(workspacePath)?'application/vnd.github.raw+json':'application/vnd.github+json',
+            Accept:path.startsWith('/contents/')?'application/vnd.github.raw+json':'application/vnd.github+json',
             ...(post ? {'Content-Type':'application/json'} : {})
           },body
         })
@@ -109,6 +111,10 @@ function requester(base:string,token:Token) {
       const renewed = await getAppToken(token,access)
       if (post) throw Error('GitHub 请求失败（401），已更新登录，请核对 Issue 和评论后再重试')
       response = await send(renewed)
+    }
+    if (optional && response.status===404) {
+      await response.body?.cancel().catch(()=>{})
+      return {data:undefined,next:false}
     }
     if (!response.ok) {
       const reason:Record<number,string> = {
@@ -192,6 +198,22 @@ export function github(repo:string,token:Token,expectedRepositoryId?:number) {
     repositoryId = data.id
   }
 
+  async function head(ref='main') {
+    if (typeof ref!=='string' || ref!=='main' && !/^agent\/issue-[1-9]\d*$/.test(ref))
+      throw Error('只允许读取 main 或 agent/issue-N 分支')
+    await checkRepository()
+    const {data:head} = await request('/git/ref/heads/'+ref)
+    if (!record(head) || head.ref!=='refs/heads/'+ref || !record(head.object) || head.object.type!=='commit'
+      || typeof head.object.sha!=='string' || !/^[\da-f]{40}$/.test(head.object.sha))
+      throw Error('无法确认分支的提交 SHA')
+    return head.object.sha
+  }
+
+  async function workspace(sha:string) {
+    const {data:workspace} = await request(workspacePath+sha)
+    return {sha,workspace}
+  }
+
   function checkIssue(value:unknown) {
     if (!record(value) || 'pull_request' in value) throw Error('只支持普通 Issue，请勿选择 Pull Request')
     if (value.repository_url!==undefined && (typeof value.repository_url!=='string' || value.repository_url.toLowerCase()!==base.toLowerCase()))
@@ -209,17 +231,14 @@ export function github(repo:string,token:Token,expectedRepositoryId?:number) {
         throw Error('无法核实登录账号')
       return data.id
     },
-    async read(ref='main') {
-      if (typeof ref!=='string' || ref!=='main' && !/^agent\/issue-[1-9]\d*$/.test(ref))
-        throw Error('只允许读取 main 或 agent/issue-N 分支')
-      await checkRepository()
-      const {data:head} = await request('/git/ref/heads/'+ref)
-      if (!record(head) || head.ref!=='refs/heads/'+ref || !record(head.object) || head.object.type!=='commit'
-        || typeof head.object.sha!=='string' || !/^[\da-f]{40}$/.test(head.object.sha))
-        throw Error('无法确认分支的提交 SHA')
-      const sha = head.object.sha
-      const {data:workspace} = await request(workspacePath+sha)
-      return {sha,workspace}
+    head,
+    async read(ref='main') { return workspace(await head(ref)) },
+    async open() {
+      const sha = await head()
+      const page = async (file:string,optional=false)=>
+        (await request('/contents/'+file+'.json?ref=mindmap-pages',optional)).data
+      const index = await page('index',true)
+      return openPages(index,sha,slot=>page('maps/'+slot),()=>workspace(sha),()=>page('files'))
     },
     async issue(title:string,body:string) {
       if (typeof title!=='string' || !title.trim() || typeof body!=='string') throw Error('请检查 Issue 标题和内容')

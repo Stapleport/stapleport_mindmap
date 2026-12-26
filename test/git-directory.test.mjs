@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {catalogView,mapGroups} from '../git-directory.ts'
 import {project,requestFor} from '../git-review.ts'
-import {readerMap} from '../src/mod/reading/library.ts'
+import {readerMap,portalOutline} from '../src/mod/reading/library.ts'
 
 function example(keys) {
   const map = (id,label,children=[])=>({
@@ -68,4 +68,28 @@ test('保留自建层级、引用、无链接和多目标节点的原结构',()=
     assert.equal(catalogView(board),undefined)
   }
   assert.equal(catalogView(example([]).board),undefined)
+})
+
+test('一张分图的全部节点即使都链接子图，也保留动态焦点和子图预览',()=>{
+  const {data,sha} = example(['guide/a','guide/b','guide/c','guide/d','guide/e'])
+  for (const map of data.maps.slice(1)) {
+    map.document.root.label = map.id
+    map.document.root.children.push({id:'start',label:'First step',children:[]})
+  }
+  const flat = project({sha,workspace:data})
+  assert.equal(catalogView(flat.boards.get('home'),flat.boards),undefined)
+  data.root = 'project'
+  data.maps.unshift({id:'project',revision:0,document:{format:'mindmap/1',root:{id:'r',label:'Project',children:[]},relations:[]}})
+  data.links.push({from:'project',node:'r',target:'r',kind:'child',map:'home'})
+  const {boards} = project({sha,workspace:data})
+  const hub = boards.get('home')
+  assert.equal(catalogView(hub,boards),undefined)
+  const {book,previews} = portalOutline(hub,[...boards.values()])
+  assert.equal(previews.size,5)
+  assert.equal(book.index.get('n0').parent.id,'r')
+  assert.equal(book.index.get('n0').children[0].name,'First step')
+  assert.equal(previews.get('preview/n0/start').board,boards.get('guide/a').id)
+  data.maps[2].id = data.links[0].map = 'other/a'
+  const nested = project({sha,workspace:data})
+  assert.equal(catalogView(nested.boards.get('home'),nested.boards),undefined)
 })

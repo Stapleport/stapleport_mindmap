@@ -44,7 +44,7 @@
   "headline": "开发者指南 · 工程脑图、CLI 和 MCP | Stapleport Mindmap",
   "about": {
     "@type": "SoftwareApplication",
-    "softwareVersion": "2.4.2",
+    "softwareVersion": "2.5.0",
     "name": "Stapleport Mindmap",
     "url": "https://mindmap.stapleport.com/"
   }
@@ -63,7 +63,7 @@
   </header>
   <main class="manual">
     <article>
-      <div class="kicker">开发者使用指南 / v2.4.2</div>
+      <div class="kicker">开发者使用指南 / v2.5.0</div>
       <h1 id="guide">脑图工具 V2 · 计划书</h1>
       <p class="lead">把一条需求连到实现和测试，再用本地工具查找依据、审阅提案。</p>
       <h2 id="project">创建工程，保存一份副本</h2>
@@ -86,20 +86,21 @@ mcp</code></pre>
       <p>只提供获准共享的工程副本。让 Agent 用 <code>map_resolve</code> 查找目标，参考 <code>SKILL.md</code> 生成独立的 <code>*.review.json</code>。回到原工程的「工程工作区」→「接收 AI 结果」，核对节点、原文与基准版本，再确认或拒绝。</p>
       <h2 id="github">用一个 GitHub Issue 提议修改多张图</h2>
       <p>把导出的 <code>project.workspace.json</code> 放在独立私库的 <code>main</code> 分支根目录，启用 Issues。打开 <a href="/git.html">GitHub 工作台</a>并登录。首次安装应用选「Only select repositories」，只勾选脑图私库。Contents 只读，Issues 读写。回到页面刷新仓库列表后打开工程。</p>
+      <p id="map-index">工程较大时，可以在同一私库中<a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/AGENT-GUIDE.md#private-github-projects">生成分图索引</a>。工作台会自动识别与 <code>main</code> 上工程包匹配的索引，先加载目录和首页。打开其他图时才读取内容，同一提交下再次打开时直接使用内存中的副本。没有索引时，工作台仍会加载完整工程包。导出完整工程或审阅提案时，工作台会读取原始的 <code>project.workspace.json</code>。</p>
       <p>图集和原本平铺的子图清单按目录分组。例如，<code>guide/setup</code> 和 <code>guide/faq</code> 都在 <code>guide</code> 下。目录仅用于导航，画布沿用普通分支的瀑布流布局，主线向右，同级节点向下排列。</p>
       <ol>
         <li>在第一张图上选中节点，点「改文字」。切到第二张图，补一条例外。还可以新增节点、写备注、关联图或文件、归档节点，也能撤销改动。</li>
         <li>点「暂存」核对两张图的改动，可补充批次说明，合发一个 Issue。也可以放弃整批改动，或只给单个节点留言。主分支更新后，旧版本的请求会被拦截。</li>
-        <li>另行授权并启动你的 <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.2/AGENT-GUIDE.md#private-github-projects">Agent</a>。提案发布后，在工作台对照整批改动，通过 Issue 评论采纳、驳回或讨论。工具不会自动推送或合并。</li>
+        <li>另行授权并启动你的 <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/AGENT-GUIDE.md#private-github-projects">Agent</a>。提案发布后，在工作台对照整批改动，通过 Issue 评论采纳、驳回或讨论。工具不会自动推送或合并。</li>
       </ol>
       <p>在启用持久登录的 HTTPS 站点，GitHub App 登录后会用加密的 HttpOnly Cookie 保存会话。再次访问时，工作台会重新查询授权列表，核对仓库数字 ID 后自动打开上次的工程。点「切换仓库 → 选择其他仓库」可以保持登录并换库。访问令牌会按需自动续期。</p>
       <p>手动令牌和未启用持久登录时的令牌只留在内存中，刷新后需重新连接。浏览器直连 GitHub，不写仓库文件，也不读取本机目录。</p>
       <p>即使关闭整个浏览器，也可以用原来的浏览器配置回到同一站点，以同一 GitHub 账号打开同一仓库。提交未变时，工作台从 <code>localStorage</code> 恢复暂存的改动和批次说明。若主分支已更新，旧批次只能导出或放弃。发送成功、点「放弃全部」或撤销最后一项改动都会清除该批次。</p>
       <p>未发送的单节点留言只留在内存中。无法核实 GitHub 用户 ID 或本地存储受限时，新改动也可能只留在内存中。离开页面前请备份这些内容。清理站点数据或结束隐私浏览可能丢失草稿。点「暂存 → 导出修改」可备份整批改动。工作台的「导出」只下载主分支工程包。</p>
-      <p>切换仓库、断开或退出登录都会保留本地暂存。共用浏览器的人可能看到私有文字和文件路径。共用设备时，请先逐库导出并放弃暂存，再点「断开」或「退出」清除当前浏览器的工作台登录。要撤销应用授权，请到 <a href="https://github.com/settings/applications">GitHub 设置</a>操作。详见<a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.2/SECURITY.md#github-sign-in">会话与自托管说明</a>。</p>
+      <p>切换仓库、断开或退出登录都会保留本地暂存。共用浏览器的人可能看到私有文字和文件路径。共用设备时，请先逐库导出并放弃暂存，再点「断开」或「退出」清除当前浏览器的工作台登录。要撤销应用授权，请到 <a href="https://github.com/settings/applications">GitHub 设置</a>操作。详见<a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/SECURITY.md#github-sign-in">会话与自托管说明</a>。</p>
       <h2 id="ssh">用桌面客户端连接远端项目</h2>
-      <p>在远端主机上安装 Node.js 24 和 <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.2">v2.4.2 公开源码</a>。在本机终端核对 SSH 主机指纹，确认能用密钥或 SSH 代理免交互登录。</p>
-      <p>打开<a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">桌面客户端</a>，填写系统 SSH 别名、已有项目的绝对路径和远端 Mindmap 源码根目录。例如，依次填写 <code>work</code>、<code>/home/dev/my-app</code> 和 <code>/opt/stapleport_mindmap</code>。点「打开工作台」后，客户端通过 SSH 在项目下创建或校验 <code>.mindmap/</code>。无需启动工作台服务或输入连接码。<a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.2/README.zh-CN.md">查看导入和备份步骤</a>。</p>
+      <p>在远端主机上安装 Node.js 24 和 <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.0">v2.5.0 公开源码</a>。在本机终端核对 SSH 主机指纹，确认能用密钥或 SSH 代理免交互登录。</p>
+      <p>打开<a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">桌面客户端</a>，填写系统 SSH 别名、已有项目的绝对路径和远端 Mindmap 源码根目录。例如，依次填写 <code>work</code>、<code>/home/dev/my-app</code> 和 <code>/opt/stapleport_mindmap</code>。点「打开工作台」后，客户端通过 SSH 在项目下创建或校验 <code>.mindmap/</code>。无需启动工作台服务或输入连接码。<a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/README.zh-CN.md">查看导入和备份步骤</a>。</p>
       <h2 id="explore">用示例演练双窗冲突</h2>
       <p>点顶部「示例工程」可查看 9 张内置脑图和你之前对示例的修改。下面的链接可直接打开对应示例。</p>
       <p>两个窗口同时编辑一份草稿。第一个窗口保存后，第二个窗口里的版本已经过期。<a href="/desk.html?board=small">打开演练图</a>，在下方选择「双窗冲突」，再点结论定位对应的判断条件。</p>

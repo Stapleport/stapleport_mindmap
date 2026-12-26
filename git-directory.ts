@@ -44,12 +44,13 @@ export function catalogView(board:Board,workspace?:Map<string,Board>) {
   const entries = children.filter(n=>n.parent===top.id && n.links?.[0]?.kind==='child'
     && n.links.slice(1).every(l=>l.kind==='reference'))
   if (!entries.length) return
-  if (entries.length!==children.length || entries.some(n=>n.links!.length>1)) {
-    if (!workspace || board.space?.root!==keyOf(board)) return
+  if (board.space?.root!==keyOf(board)) return
+  if (workspace) {
     const targets = new Set(entries.map(n=>n.links![0]!.map))
     if (targets.size!==entries.length || targets.size!==workspace.size-1
       || [...workspace.keys()].some(k=>k!==keyOf(board) && !targets.has(k))) return
-  }
+    if (new Set([...targets].map(directory)).size<2) return
+  } else if (entries.length!==children.length || entries.some(n=>n.links!.length>1)) return
   const folders = new Map<string,Folder>()
   const grouped = entries.some(n=>directory(n.links![0]!.map))
   const duplicates = repeated(entries.map(n=>n.label))

@@ -127,7 +127,7 @@ export function workspaceView(a:Controls,all:Board[],show:boolean) {
   workspaceNavigation(b,n,all,show,go,el('#detail'))
 }
 
-export function workspaceNavigation(b:Board,n:Item,all:Board[],show:boolean,go:(b:Board,id?:string)=>void,panel:HTMLElement,meta?:Workspace) {
+export function workspaceNavigation(b:Board,n:Item,all:Board[],show:boolean,go:(b:Board,id?:string)=>void,panel:HTMLElement,meta?:Workspace,sizes?:ReadonlyMap<string,number>) {
   const boards = group(all,b).map(x=>x.id===b.id?b:x)
   const links = edges(boards)
   const key = keyOf(b)
@@ -153,7 +153,7 @@ export function workspaceNavigation(b:Board,n:Item,all:Board[],show:boolean,go:(
     const child = l.kind==='child'
     const title = child ? root(dest).label : label ?? item(dest,l.target)?.label
     const button = action((title??l.map)+' ↗',()=>go(dest,l.target),'card portal')
-    const stats = rollup(boards,links,l.map,meta)
+    const stats = rollup(boards,links,l.map,meta,sizes)
     button.append(part('small',child ? stats.maps+' 图 · '+stats.nodes+' 节点 · 待审 '+stats.pending : '引用 · '+root(dest).label))
     return button
   }
@@ -161,7 +161,7 @@ export function workspaceNavigation(b:Board,n:Item,all:Board[],show:boolean,go:(
   if (!show) return
   const portals = b.items.filter(x=>x.parent===n.id && x.links?.length)
   if (portals.length && !pending(n)) {
-    const stats = rollup(boards,links,key,meta)
+    const stats = rollup(boards,links,key,meta,sizes)
     const block = part('div','','cards')
     block.append(caption('分支进展 · '+stats.maps+' 图 · 待审 '+stats.pending+' · 采纳 '+stats.accepted+' · 拒绝 '+stats.rejected))
     for (const l of links.filter(l=>l.from===key && portals.some(x=>x.id===l.node)))

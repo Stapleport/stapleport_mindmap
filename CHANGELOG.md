@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+- The public workbench imports and exports projects as JSON packages. It no longer opens, lists or writes local folders. Maps and manually linked paths are preserved. Older folder inventories are left untouched and ignored.
+- Public builds now check the generated scripts and static pages for directory access code. Use desktop SSH or an explicitly started loopback service for direct access to project directories.
+- This release updates the static site and source. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
 ## 2.1.0
 
 - The desktop client now opens remote projects over system SSH by default. Enter the host alias, project directory and Mindmap source root. The remote helper runs under Node.js 24 without a listening workbench service or a connection code.

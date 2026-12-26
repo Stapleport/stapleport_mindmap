@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.1.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.1) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -20,7 +20,7 @@
 - 打开虚构的[星湾书展领书指南](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions)，对照两种领书流程，从回答回到原文找依据。
 - 看看[这款工具自身的架构](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio)。选一条需求找实现，或从一个文件反查哪些规则依赖它。
 
-**清理站点数据前，请先导出需要保留的内容。** 网页版的改动保存在当前浏览器的当前站点。点「工程工作区 → 导出工程包」下载 JSON。重新打开工程包会创建独立副本。包内有当前脑图、备注、关联、文件路径和近期变动摘要。完整历史、待审提案和归档快照仍保留在原工作区。
+**清理站点数据前，请先导出需要保留的内容。** 公网版将改动保存在当前浏览器，只通过 JSON 工程包导入和导出工程。需要直接读写项目目录时，请用桌面 SSH 或显式启动的本机服务。点「工程工作区 → 导出工程包」下载 JSON。重新打开工程包会创建独立副本。包内有当前脑图、备注、关联、文件路径和近期变动摘要。完整历史、待审提案和归档快照仍保留在原工作区。
 
 ## 从源码启动
 
@@ -39,7 +39,7 @@ npm run dev
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.1.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.1.1 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.1)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

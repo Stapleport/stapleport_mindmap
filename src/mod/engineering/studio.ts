@@ -4,7 +4,6 @@ import files from 'virtual:v2-index'
 import { children, item, pathOf, root, type Board, type Item } from '../../core/board/desk-data.ts'
 import { navigationLabel, projectLinks, projectName, type ProjectContext, type FileLink } from '../../core/board/workspace.ts'
 import { visit } from '../../shared/ui/navigation.ts'
-import { fail, open } from '../../shared/ui/dialog.ts'
 import { anchor, projectDirectory, hasBuiltinIndex, directoryOf, directoryTarget, projectScope, relationsFor } from '../../core/project/v2-project.ts'
 import { action, part, type Controls } from '../../shared/ui/controls.ts'
 import { el } from '../../shared/ui/ui.ts'
@@ -24,51 +23,13 @@ let openLogic:Set<string> | undefined
 const parent = (p:string)=>p.slice(0,p.lastIndexOf('/')+1)
 const fileName = (p:string)=>p.split('/').at(-1)!
 
-type Inventory = {folder:string, paths:string[]}
-const inventoryKey = (top:Board)=>'mindmap.source.'+top.id
-function inventory(top:Board):Inventory|undefined {
-  const raw = localStorage.getItem(inventoryKey(top))
-  return raw ? JSON.parse(raw) : undefined
-}
-function selectFolder(top:Board) {
-  const input = document.createElement('input')
-  input.type='file'
-  input.webkitdirectory=true
-  input.multiple=true
-  input.onchange=()=>{
-    try {
-      const paths:string[] = []
-      let folder=''
-      for (const file of input.files??[]) {
-        const [name,...parts] = file.webkitRelativePath.split('/')
-        if (parts.length<1 || parts.some(p=>!p || p.startsWith('.') || p==='node_modules')) continue
-        folder=name!
-        paths.push(parts.join('/'))
-        if (paths.length>10000) throw Error('文件超过一万项，请选择更小的源码目录。')
-      }
-      if (!paths.length) throw Error('没有可显示的文件。')
-      open('关联本机源码目录',part('p',root(top).label+' → '+folder+' · '+paths.length+' 个文件'),
-        part('p','仅在本机保存相对路径，跳过隐藏项与 node_modules。重新选择会替换目录清单，保留节点绑定。'),
-        action('保存目录清单',()=>{
-          try {
-            localStorage.setItem(inventoryKey(top),JSON.stringify({folder,paths}))
-            location.reload()
-          } catch (e) { fail(e) }
-        },'primary'))
-    } catch (e) { fail(e) }
-  }
-  input.click()
-}
-
 function sourceTree(context:ProjectContext,purpose:Record<string,string>) {
   const rows = projectLinks(context)
   const indexed = context.boards.find(hasBuiltinIndex)
-  const local = remote ? undefined : inventory(context.top)
   const paths = new Map<string,string[]>()
-  if (indexed && !local) for (const f of files) paths.set(f.path,[f.layer,...f.symbols.map(s=>s.name)])
-  for (const file of local?.paths??[]) if (!paths.has(file)) paths.set(file,[])
+  if (indexed) for (const f of files) paths.set(f.path,[f.layer,...f.symbols.map(s=>s.name)])
   for (const row of rows) {
-    const terms = paths.get(row.file) ?? (local?['仅绑定，未在所选目录中找到']:[])
+    const terms = paths.get(row.file) ?? []
     if (!terms.includes(row.symbol)) terms.push(row.symbol)
     paths.set(row.file,terms)
   }
@@ -76,7 +37,7 @@ function sourceTree(context:ProjectContext,purpose:Record<string,string>) {
   function folder(id:string):Entry {
     const old = folders.get(id)
     if (old) return old
-    const name = local?.folder ?? root(context.top).label
+    const name = root(context.top).label
     const entry:Entry = {id,label:id?fileName(id.slice(0,-1)):name,children:[],
       owner:indexed && directoryTarget(id),extra:indexed ? purpose[id] : undefined}
     folders.set(id,entry)
@@ -129,7 +90,7 @@ function sourceTree(context:ProjectContext,purpose:Record<string,string>) {
     const visible = rows.filter(r=>!r.test && selected.has(r.node))
     return {active,owner,visible:visible.length ? visible : own.filter(row=>row.node.id===owner?.id)}
   }
-  return {source,local,paths,trail,matches,selection}
+  return {source,paths,trail,matches,selection}
 }
 
 function tree(selector:string,root:Entry,expanded:Set<string>,current:string,trail:string[],choose:(id:string)=>void) {
@@ -304,16 +265,16 @@ function sizes(state:State,save:()=>void) {
 }
 
 const visiblePaths = new Map<string,boolean>()
-function treeSwitch(context:ProjectContext,index:ReturnType<typeof sourceTree>) {
+function treeSwitch(context:ProjectContext) {
   const switches = el('#treeSwitch').querySelectorAll('button')
   const source = el('#sourceTree')
   const grip = el('#sourceTree + .grip')
-  const title = remote ? '工程文件目录' : index.local ? '本机文件夹' : '关联路径'
+  const title = remote ? '工程文件目录' : '关联路径'
   el('#sourceTitle').textContent = switches[0]!.textContent = title
   function display(visible:boolean) {
     source.hidden = grip.hidden = switches[0]!.hidden = !visible
   }
-  display(remote || (visiblePaths.get(context.top.id) ?? !!index.local))
+  display(remote || visiblePaths.get(context.top.id)===true)
   function show(index:number) {
     el('#workspace').dataset.tree = ['files','logic','map'][index]
     switches.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
@@ -346,7 +307,7 @@ export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint
   const logic = logicTree(board,context)
   const index = sourceTree(context,purpose)
   const dirs = new Set(openFiles), branches = new Set(openLogic ?? initialBranches(board))
-  const {show} = treeSwitch(context,index)
+  const {show} = treeSwitch(context)
   for (const hint of marks) for (const dir of index.trail(hint.path)) dirs.add(dir)
   for (const key of ['#logicTree','#sourceTree']) delete el(key).dataset.current
   return (id:string,file?:string)=>{
@@ -371,33 +332,27 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
   const scope = index.selection(board,path)
   const active = state.file || scope.active
   a.file = active && !active.endsWith('/') ? active : undefined
-  const {show,display} = treeSwitch(context,index)
+  const {show,display} = treeSwitch(context)
   for (const old of document.querySelectorAll('#projectTrees .tree-tool,#sourceTree .source-filter')) old.remove()
   const list = el('#sourceTree .tree-list')
   const input = el<HTMLInputElement>('#sourceTree input')
   input.disabled = !index.paths.size
-  if (!remote && !context.library) {
-    const folder = action(index.local?'更新本机文件夹':'关联本机文件夹',()=>selectFolder(context.top),'tree-tool')
-    folder.title='只在此浏览器保存文件路径，不读取文件内容'
-    const logic = el('#logicTree input')
-    logic.after(folder)
-    if (index.paths.size) {
-      const toggle = action('',()=>{
-        const visible = el('#sourceTree').hidden
-        visiblePaths.set(context.top.id,visible)
-        display(visible)
-        show(visible?0:1)
-        label()
-      },'tree-tool')
-      function label() {
-        const visible = !el('#sourceTree').hidden
-        toggle.textContent = (visible?'收起':'查看') + (index.local?'本机文件夹':'关联路径')
-        toggle.setAttribute('aria-expanded',String(visible))
-      }
-      toggle.setAttribute('aria-controls','sourceTree')
+  if (!remote && !context.library && index.paths.size) {
+    const toggle = action('',()=>{
+      const visible = el('#sourceTree').hidden
+      visiblePaths.set(context.top.id,visible)
+      display(visible)
+      show(visible?0:1)
       label()
-      folder.after(toggle)
+    },'tree-tool')
+    function label() {
+      const visible = !el('#sourceTree').hidden
+      toggle.textContent = visible?'收起关联路径':'查看关联路径'
+      toggle.setAttribute('aria-expanded',String(visible))
     }
+    toggle.setAttribute('aria-controls','sourceTree')
+    label()
+    el('#logicTree input').after(toggle)
   }
   if (context.boards.length>1) {
     const select = document.createElement('select')
@@ -422,7 +377,7 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
       else tools.pick(n.id,file)
     })
   } else {
-    list.replaceChildren(part('div',context.library?'进入工程后显示源码目录。':remote?'通过「关联图与文件」绑定工程路径。':'可选择本机目录，或通过「关联图与文件」绑定路径。','hint'))
+    list.replaceChildren(part('div',context.library?'进入工程后查看关联路径。':'通过「关联图与文件」绑定工程路径。','hint'))
   }
   if (context.library && !index.paths.size) {
     const roots = context.roots ?? []

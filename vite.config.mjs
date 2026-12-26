@@ -1,6 +1,7 @@
 import { buildSync } from 'esbuild'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderPlan, loopbackGuard } from './standalone.mjs'
 import { projects } from './project-index.mjs'
@@ -62,6 +63,13 @@ const pages = {
   }
 }
 
+function checkPublicAsset(name,source) {
+  if (/\/api\/workspace|mindmap-service|mindmap\.connection|__mindmap_agent|mindmap:\/\/project/.test(source))
+    throw Error('公开构建含连接代码 '+name)
+  if (/showDirectoryPicker|webkitDirectory|webkitRelativePath|getAsFileSystemHandle|webkitGetAsEntry|getDirectoryHandle|mindmap\.source\./i.test(source))
+    throw Error('公开构建含目录访问代码 '+name)
+}
+
 // The public workbench must stay offline even with a forged service meta tag.
 const offline = {
   name:'browser-only', enforce:'pre',
@@ -77,8 +85,13 @@ const offline = {
     for (const file of Object.values(bundle)) {
       if (!/\.(?:m?js|html)$/.test(file.fileName)) continue
       const source=file.type==='chunk'?file.code:String(file.source)
-      if (/\/api\/workspace|mindmap-service|mindmap\.connection|__mindmap_agent|mindmap:\/\/project/.test(source))
-        throw Error('公开构建含连接代码 '+file.fileName)
+      checkPublicAsset(file.fileName,source)
+    }
+  },
+  // Vite also copies static pages and emits HTML after the pre-build hook.
+  writeBundle({dir}) {
+    for (const name of readdirSync(dir,{recursive:true})) {
+      if (/\.(?:m?js|html)$/i.test(name)) checkPublicAsset(name,readFileSync(join(dir,name),'utf8'))
     }
   }
 }

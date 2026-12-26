@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.1.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.1) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -20,7 +20,7 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 - Open the [book fair guide](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions). Compare two ways to pick up a book at a fictional event. Follow an answer back to its source.
 - Explore [Mindmap’s own architecture](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio). Select a requirement to find its implementation, or pick a file to see which rules depend on it.
 
-**Save a copy before clearing site data.** The web app stores edits in this browser for this site. Under **工程工作区**, choose **导出工程包** to download a workspace JSON file. Opening it creates an independent copy. It includes notes, links, file paths and recent change summaries. Full history, pending proposals and archived snapshots stay in the original workspace.
+**Save a copy before clearing site data.** The public workbench saves edits in this browser. It imports and exports projects as JSON packages. Direct directory access requires desktop SSH or the explicitly enabled loopback service. Under **工程工作区**, choose **导出工程包** to download a workspace JSON file. Opening it creates an independent copy. It includes notes, links, file paths and recent change summaries. Full history, pending proposals and archived snapshots stay in the original workspace.
 
 ## Run from source
 
@@ -39,7 +39,7 @@ Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server wit
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.1.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.1.1 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.1) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

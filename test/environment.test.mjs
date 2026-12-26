@@ -62,3 +62,13 @@ test('公开构建屏蔽连接代码和服务标记，只有显式 host 构建�
   assert.ok(!agent.apply({},{command:'serve',mode:'bk',isPreview:true}))
   assert.ok(agent.apply({},{command:'serve',mode:'bk'}))
 })
+
+test('公网构建拒绝目录选择、拖放目录和旧的目录清单，保留单文件工程包', () => {
+  const offline=config.plugins.find(p=>p.name==='browser-only')
+  const check=file=>offline.generateBundle({},{app:file})
+  for (const code of ['showDirectoryPicker','webkitdirectory','webkitRelativePath','getAsFileSystemHandle',
+    'webkitGetAsEntry','getDirectoryHandle','mindmap.source.'])
+    assert.throws(()=>check({fileName:'desk.js',type:'chunk',code}),/目录访问/)
+  assert.throws(()=>check({fileName:'desk.html',type:'asset',source:'<input type="file" webkitdirectory>'}),/目录访问/)
+  check({fileName:'desk.html',type:'asset',source:'<input type="file" accept=".json">'})
+})

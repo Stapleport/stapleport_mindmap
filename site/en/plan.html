@@ -44,7 +44,7 @@
   "headline": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
   "about": {
     "@type": "SoftwareApplication",
-    "softwareVersion": "2.1.0",
+    "softwareVersion": "2.1.1",
     "name": "Stapleport Mindmap",
     "url": "https://mindmap.stapleport.com/en/"
   }
@@ -63,7 +63,7 @@
   </header>
   <main class="manual">
     <article>
-      <div class="kicker">DEVELOPER GUIDE / v2.1.0</div>
+      <div class="kicker">DEVELOPER GUIDE / v2.1.1</div>
       <h1 id="guide">A developer’s guide to Stapleport Mindmap</h1>
       <p class="lead">Link a requirement to its implementation and tests, then review a proposed edit. The workbench uses Simplified Chinese.</p>
       <h2 id="project">Create a project and save a copy</h2>
@@ -72,7 +72,7 @@
         <li>Use ＋ 子节点 to add a “Save draft” node. Choose 关联图与文件 to record a file, function and test. Press <kbd>/</kbd> to search or <kbd>F</kbd> to center the selection.</li>
         <li>In 工程工作区, select 导出工程包 (Export project). Download <code>workspace.mjs</code> and <code>SKILL.md</code> as well. Save all three files in the same empty folder.</li>
       </ol>
-      <aside>Browser mode saves edits locally without connecting to a project server. The package includes maps, notes, links, paths and change summaries. Full history, pending proposals and archived snapshots stay in the original workspace. Export and check your copy before switching devices.</aside>
+      <aside>The public workbench saves edits locally. Use 打开工程包 to import a JSON copy. Direct access to project directories requires desktop SSH or the local service. The package includes maps, notes, links, paths and change summaries. Full history, pending proposals and archived snapshots stay in the original workspace. Export and check your copy before switching devices.</aside>
       <h2 id="cli">Query the map from the CLI</h2>
       <p>Run these commands with Node.js 24 in the same folder using a Bash-compatible shell. The first lists the maps in the project. The second searches for a matching node.</p>
       <pre><code>node workspace.mjs project.workspace.json workspace.list
@@ -85,8 +85,8 @@ node workspace.mjs project.workspace.json map.resolve '{"q":"Save draft"}'</code
 mcp</code></pre>
       <p>Only share an authorized project copy. Ask the agent to locate a node with <code>map_resolve</code> and follow <code>SKILL.md</code> to create a separate <code>*.review.json</code> file. In the original project, select 工程工作区 → 接收 AI 结果. Verify the node, original text and base revision before accepting or rejecting the edit.</p>
       <h2 id="ssh">Open a remote project from the desktop</h2>
-      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.0">v2.1.0 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
-      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.0/README.md#use-a-project-directory">import and backup instructions</a>.</p>
+      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.1">v2.1.1 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
+      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.1/README.md#use-a-project-directory">import and backup instructions</a>.</p>
       <h2 id="explore">Explore a draft conflict in an example map</h2>
       <p>Choose 示例工程 (Example project) in the top bar to explore nine built-in maps or revisit your previous edits to them. The links below open specific examples directly.</p>
       <p>Two windows are editing a draft. When one saves, the other has a stale revision. <a href="/desk.html?board=small">Open the example</a>, select 双窗冲突 (two-window conflict) at the bottom and click the verdict to find the rule that changed it.</p>

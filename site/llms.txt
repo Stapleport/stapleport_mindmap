@@ -9,10 +9,13 @@
 - [中文介绍](https://mindmap.stapleport.com/): 用开源思维导图梳理需求、源码和例外条件。
 - [中文使用指南](https://mindmap.stapleport.com/plan.html): 在浏览器中建立工程、备份工程包、查询节点并审阅 AI 提案。
 - [Source code](https://github.com/Stapleport/stapleport_mindmap): Build the workbench from source.
-- [Release v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) includes the static site, Windows and macOS clients, checksums and release notes.
+- [Release v2.1.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.1) includes the static site, checksums and release notes.
+- [Desktop v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) provides Windows and macOS clients.
 - [Desktop setup](https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.0/desktop/README.md) covers system SSH, local services and manual tunnels.
 
 ## Desktop and hosting
+
+The public workbench imports and exports JSON project packages. It does not read or write project directories.
 
 The desktop client defaults to SSH. Provide a system OpenSSH alias and absolute paths to an existing remote project and the installed Mindmap source root. The remote host needs Node.js 24. The SSH helper creates or validates the project's `.mindmap/` without a listening workbench service. Use `--allow-local` to enable the local service option in the launcher.
 

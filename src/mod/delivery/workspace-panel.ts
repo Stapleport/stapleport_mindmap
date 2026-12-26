@@ -1,52 +1,25 @@
 import { remote, source, ssh } from '../../core/board/remote.ts'
 import { item, outline, pending, root, uuid, type Board, type Item, type Portal } from '../../core/board/desk-data.ts'
 import { addGroup, commit, list } from '../../core/board/desk-store.ts'
-import { bindings, descendants, edges, group, homeOf, joinFiles, keyOf, packProject, projectContext, projectName, projectRoots, rollup, splitFiles, unpack, type Workspace } from '../../core/board/workspace.ts'
+import { bindings, descendants, edges, group, homeOf, keyOf, packProject, projectContext, projectName, projectRoots, rollup, unpack, type Workspace } from '../../core/board/workspace.ts'
 import { reviewPacket } from '../../core/board/workspace-api.ts'
 import { action, caption, field, hint, part, row, text, type Controls } from '../../shared/ui/controls.ts'
-import { download, fail, notice, open } from '../../shared/ui/dialog.ts'
+import { download, fail, open } from '../../shared/ui/dialog.ts'
 import { el } from '../../shared/ui/ui.ts'
 import { visit } from '../../shared/ui/navigation.ts'
 
 declare const __WORKSPACE_KIT__: Record<string,string>
-const picker = (window as Window & {showDirectoryPicker?:(options:{mode:string})=>Promise<FileSystemDirectoryHandle>}).showDirectoryPicker
 const go = (b:Board,node=root(b).id)=>visit(b.id,node)
 const find = (all:Board[],key:string)=>all.find(b=>keyOf(b)===key)!
 const home = (all:Board[],b:Board)=>find(all,homeOf(b))
 function guarded(fn:()=>Promise<void>) {
   return async ()=>{ try { await fn() } catch (e) { if (!(e instanceof DOMException && e.name==='AbortError')) fail(e) } }
 }
-async function directory(data?:Workspace) {
-  const dir = await picker!.call(window,{mode:data?'readwrite':'read'})
-  if (data) {
-    const existing = await (dir as FileSystemDirectoryHandle & {keys():AsyncIterableIterator<string>}).keys().next()
-    if (!existing.done) throw Error('请选择空目录，已有工程不会被覆盖')
-  }
-  async function handle(file:string) {
-    const options = {create:!!data}
-    const target = file.startsWith('maps/') ? await dir.getDirectoryHandle('maps',options) : dir
-    return target.getFileHandle(file.split('/').at(-1)!,options)
-  }
-  if (!data) {
-    let remaining = 16*1024*1024
-    return importSpace(await joinFiles(async name=>{
-      const file = await (await handle(name)).getFile()
-      if ((remaining-=file.size)<0) throw Error('工程超过 16 MB')
-      return JSON.parse(await file.text())
-    }))
-  }
-  for (const [name,value] of splitFiles(data)) {
-    const stream = await (await handle(name)).createWritable()
-    await stream.write(JSON.stringify(value,null,2)+'\n')
-    await stream.close()
-  }
-  notice('已另存至 '+dir.name)
-}
 function importSpace(data:Workspace) {
   const all = unpack(data), b = find(all,data.root)
   open('打开工程副本',text(root(b).label+' · '+all.length+' 张图 · '+data.links.length+' 条跨图关联'),
     hint('导入当前树、备注、关联、代码绑定和版本。历史摘要和待审计数只供外部查阅，原工作区保留完整记录。'),
-    action('在本机打开副本',guarded(async()=>{await addGroup(all);go(b)}),'primary'))
+    action('在浏览器中打开副本',guarded(async()=>{await addGroup(all);go(b)}),'primary'))
 }
 function choose(onRead:(data:any)=>void) {
   const input = document.createElement('input')
@@ -104,10 +77,9 @@ export function projectMenu(all:Board[],b:Board) {
   })
   const controls = remote ? row(action('导出工程包',()=>download('project.workspace.json',files()),'soft')) : row(action('导出工程包',()=>download('project.workspace.json',files()),'soft'),
     action('打开工程包',()=>choose(importSpace),'soft'),action('新建工程',startProject,'soft'))
-  if (picker && !remote) controls.append(action('打开目录',guarded(()=>directory())),action('另存到空目录',guarded(()=>directory(files()))))
-  return [row(action('打开总图 · '+root(top).label,()=>go(top),'primary'),hint(current.length+' 张图 · '+(remote?source:'本机副本'))),
+  return [row(action('打开总图 · '+root(top).label,()=>go(top),'primary'),hint(current.length+' 张图 · '+(remote?source:'浏览器副本'))),
     ...(ssh?[hint('会话绑定当前目录。切换工程请关闭工作台，再连接目标目录。')]:[caption('切换工程'),switcher]),controls,
-    hint(remote?'修改写入工程主机。导出包带变动摘要，完整历史保留在主机。':library?'此处导出整个本机图集。进入工程后可单独导出。':'导出工程内的图、备注、关联、绑定路径和变动摘要。跨工程引用与本机源码目录清单不随包导出。'),
+    hint(remote?'修改写入工程主机。导出包带变动摘要，完整历史保留在主机。':library?'此处导出当前浏览器中的整个图集。进入工程后可单独导出。':'导出工程内的图、备注、关联、绑定路径和变动摘要。跨工程引用不随包导出。'),
     caption('AI 接入'),row(action('接收 AI 结果',()=>choose(data=>receive(current,data)),'soft'),...kit),
     hint(ssh?'本次修改保存在远端项目的 .mindmap/ 目录中。检索使用精确和文字匹配。': '用 Node.js 24 运行 workspace.mjs。要在工程主机启用语义检索，下载 install.py 并按 SKILL.md 安装。'),
     part('pre',ssh?'在远端工程目录执行 node <Mindmap 源码根目录>/workspace.mjs .mindmap workspace.list':remote?'node workspace.mjs .mindmap workspace.list':'node workspace.mjs project.workspace.json workspace.list')]
@@ -143,7 +115,7 @@ export function attach(a:Controls,boards:Board[]) {
     row(title,action('新建并挂接',create,'soft')),
     dest,target,row(action('挂接子图',()=>add('child'),'primary'),action('添加引用',()=>add('reference'),'soft')),
     ...links.map((l,i)=>action('解除 · '+(item(find(boards,l.map),l.target)?.label??l.map),()=>save(links.filter((_,j)=>i!==j),'解除关联 · '+l.map),'card')),
-    caption('绑定实际文件'),file,symbol,tests,action('绑定文件',bind,'soft'),
+    caption('绑定文件路径'),file,symbol,tests,action('绑定文件',bind,'soft'),
     ...existing.map((x,i)=>action('解除 · '+x.file+' · '+x.symbol,()=>a.write({action:'绑定文件',files:existing.filter((_,j)=>i!==j)},'解除 · '+x.file),'card')))
 }
 export function workspaceView(a:Controls,all:Board[],show:boolean) {

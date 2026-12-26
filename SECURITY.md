@@ -8,7 +8,7 @@ Keep vulnerabilities out of public issues and pull requests until a fix or discl
 
 ## Protect project data
 
-- **Browser** — The workbench saves local edits in the current site’s browser storage. Use a trusted origin and profile. Export work before clearing storage or switching devices.
+- **Browser** — The public workbench stores edits in this browser and exchanges projects through JSON packages. It does not request folder access or read folder lists saved by older versions. Use a trusted origin and profile. Export work before clearing storage or switching devices.
 - **Project host** — Restrict access to the project directory, hidden state, logs and backups. Keep `.mindmap/` out of Git. A project export can include notes, paths and recent actions. Inspect it before giving anyone a copy.
 - **Desktop SSH** — Verify the host key in a terminal first. Use a trusted OpenSSH alias and a remote account with only the permissions you need. The app runs the selected Mindmap source over SSH with that account’s privileges. Keep the installation under your control. Check the project path before opening it, as the helper creates a missing `.mindmap/` there. SSH mode requires no workbench port or connection code.
 - **Local services** — Keep development and project services on loopback. Publish only the static browser build in `dist/`. For a manual tunnel, verify the SSH host key and forward the service to loopback only. Use `--allow-local` to enable desktop access to a trusted local service. Retrieve the write-enabled connection code in an interactive terminal on the host and enter it only in the intended workbench.

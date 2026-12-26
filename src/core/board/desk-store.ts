@@ -1,5 +1,5 @@
 import { request, remote, RemoteError } from './remote.ts'
-import { checkedBinding, edges, group, homeOf, validateLinks, workspaceBoards } from './workspace.ts'
+import { checkedBinding, edges, group, homeOf, validateLinks, localSeeds } from './workspace.ts'
 import { item, clean, archives, branchOf, reserved, upgradeProject, contentView, pending, type Board, type Item, type Entry, type Proposal } from './desk-data.ts'
 import { mergePlan, rejectPlan } from './preconfirm.ts'
 import type { Batch } from './desk-data.ts'
@@ -161,17 +161,7 @@ function database() {
   return connection ??= new Promise((resolve, reject) => {
     const open = indexedDB.open('mindmap-v2-workspace', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('boards', { keyPath: 'id' })
-    open.onsuccess = () => {
-      const db = open.result
-      const tx = db.transaction('boards','readwrite')
-      const store = tx.objectStore('boards')
-      for (const board of workspaceBoards()) {
-        const q = store.getKey(board.id)
-        q.onsuccess = () => { if (q.result === undefined) store.add(board) }
-      }
-      tx.oncomplete = () => resolve(db)
-      tx.onabort = () => reject(tx.error ?? Error('无法初始化脑图'))
-    }
+    open.onsuccess = () => resolve(open.result)
     open.onerror = () => reject(open.error)
   })
 }
@@ -184,6 +174,23 @@ async function transaction<T>(mode: IDBTransactionMode, work: (s: IDBObjectStore
     tx.onabort = () => reject(tx.error ?? Error('存储事务中断'))
     work(tx.objectStore('boards'), x => value = x, e => { reject(e); tx.abort() })
   })
+}
+// Only an explicit example link seeds the sample collection. Never replace
+// a stored board, including one edited in an older version or another tab.
+export async function openBrowserBoard(id:string) {
+  if (remote) throw Error('请在浏览器本地模式打开')
+  const seeds = localSeeds(id)
+  if (seeds.length) await transaction<void>('readwrite',(store,done)=>{
+    for (const board of seeds) {
+      const key = store.getKey(board.id)
+      key.onsuccess = () => { if (key.result===undefined) store.add(board) }
+    }
+    done(undefined)
+  })
+  const all = await list()
+  const current = all.find(b=>b.id===id)
+  if (!current) throw Error('本机没有此脑图')
+  return {current,all}
 }
 export function list() {
   if (remote) return request<Board[]>('list')

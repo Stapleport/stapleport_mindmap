@@ -198,7 +198,6 @@ function tree(selector:string,root:Entry,expanded:Set<string>,current:string,tra
         }
         if (branch) expanded.add(e.id)
         if (query.value) {
-          // Restore the complete path even when the search hit was already selected.
           delete host.dataset.current
         }
         query.value = ''
@@ -304,15 +303,24 @@ function sizes(state:State,save:()=>void) {
   collapse()
 }
 
-function treeSwitch() {
+const visiblePaths = new Map<string,boolean>()
+function treeSwitch(context:ProjectContext,index:ReturnType<typeof sourceTree>) {
   const switches = el('#treeSwitch').querySelectorAll('button')
+  const source = el('#sourceTree')
+  const grip = el('#sourceTree + .grip')
+  const title = remote ? '工程文件目录' : index.local ? '本机文件夹' : '关联路径'
+  el('#sourceTitle').textContent = switches[0]!.textContent = title
+  function display(visible:boolean) {
+    source.hidden = grip.hidden = switches[0]!.hidden = !visible
+  }
+  display(remote || (visiblePaths.get(context.top.id) ?? !!index.local))
   function show(index:number) {
     el('#workspace').dataset.tree = ['files','logic','map'][index]
     switches.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
   }
   switches.forEach((b,i)=>b.onclick=()=>show(i))
   show(2)
-  return show
+  return {show,display}
 }
 
 function levelsOf(board:Board) {
@@ -333,14 +341,12 @@ function logicTree(board:Board,context:ProjectContext) {
   return logic(root(board))
 }
 
-// The preview has a local selection. Never call the workbench writer or
-// overwrite its selected file when exploring a proposed or archived node.
 export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint[],
     choose:(id:string,file?:string)=>void,purpose:Record<string,string>) {
   const logic = logicTree(board,context)
   const index = sourceTree(context,purpose)
   const dirs = new Set(openFiles), branches = new Set(openLogic ?? initialBranches(board))
-  const show = treeSwitch()
+  const {show} = treeSwitch(context,index)
   for (const hint of marks) for (const dir of index.trail(hint.path)) dirs.add(dir)
   for (const key of ['#logicTree','#sourceTree']) delete el(key).dataset.current
   return (id:string,file?:string)=>{
@@ -365,15 +371,33 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
   const scope = index.selection(board,path)
   const active = state.file || scope.active
   a.file = active && !active.endsWith('/') ? active : undefined
-  treeSwitch()
+  const {show,display} = treeSwitch(context,index)
   for (const old of document.querySelectorAll('#projectTrees .tree-tool,#sourceTree .source-filter')) old.remove()
   const list = el('#sourceTree .tree-list')
   const input = el<HTMLInputElement>('#sourceTree input')
   input.disabled = !index.paths.size
-  if (!context.library && !remote) {
-    const folder = action(index.local?'更新源码目录':'选择源码目录',()=>selectFolder(context.top),'tree-tool')
+  if (!remote && !context.library) {
+    const folder = action(index.local?'更新本机文件夹':'关联本机文件夹',()=>selectFolder(context.top),'tree-tool')
     folder.title='只在此浏览器保存文件路径，不读取文件内容'
-    input.after(folder)
+    const logic = el('#logicTree input')
+    logic.after(folder)
+    if (index.paths.size) {
+      const toggle = action('',()=>{
+        const visible = el('#sourceTree').hidden
+        visiblePaths.set(context.top.id,visible)
+        display(visible)
+        show(visible?0:1)
+        label()
+      },'tree-tool')
+      function label() {
+        const visible = !el('#sourceTree').hidden
+        toggle.textContent = (visible?'收起':'查看') + (index.local?'本机文件夹':'关联路径')
+        toggle.setAttribute('aria-expanded',String(visible))
+      }
+      toggle.setAttribute('aria-controls','sourceTree')
+      label()
+      folder.after(toggle)
+    }
   }
   if (context.boards.length>1) {
     const select = document.createElement('select')
@@ -410,7 +434,7 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
   const rows = el('#relationRows')
   rows.replaceChildren()
   const labels = part('div','','relation labels')
-  for (const label of ['脑图 / 模块','实际文件 / 实现入口','脑图节点']) labels.append(part('span',label))
+  for (const label of ['脑图 / 模块','关联路径 / 实现入口','脑图节点']) labels.append(part('span',label))
   rows.append(labels)
   const bindings = state.file ? index.matches(state.file) : scope.visible
   const title = el('#relationTitle')

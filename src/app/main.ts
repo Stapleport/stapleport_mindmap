@@ -11,7 +11,8 @@ import { el, initIcons } from '../shared/ui/ui.ts'
 import { start } from './desk.ts'
 import { boardId } from '../mod/windows/desk-sync.ts'
 import { visit } from '../shared/ui/navigation.ts'
-import { read, list } from '../core/board/desk-store.ts'
+import { browserHome, isExample } from '../core/board/workspace.ts'
+import { openBrowserBoard, list } from '../core/board/desk-store.ts'
 import { action, text } from '../shared/ui/controls.ts'
 import { library } from '../mod/delivery/desk-dialogs.ts'
 import { modal, open } from '../shared/ui/dialog.ts'
@@ -33,6 +34,8 @@ async function startRemote(code?:string) {
     const current=all.find(b=>b.id===id) ?? all.find(b=>b.id===info.root)!
     modal.close()
     el('#close').hidden=false
+    document.body.dataset.mode='remote'
+    el('#workbenchMode').textContent='工程主机 · 已连接'
     start(current,all)
   } catch (e) {
     const input=document.createElement('input')
@@ -52,8 +55,20 @@ async function startRemote(code?:string) {
   }
 }
 if (remote) {
+  el('#workbenchMode').textContent='等待连接工程主机'
   void startRemote()
-} else if (id === 'small' || id === 'large') {
+} else {
+  document.body.dataset.mode='local'
+  const examples = el('#examples')
+  examples.hidden=false
+  const sample = isExample(id) || id==='small' || id==='large'
+  examples.textContent = sample ? '返回我的工程' : '示例工程'
+  examples.onclick = () => sample ? location.assign('./desk.html') : visit('home')
+  if (id==='small' || id==='large') startDemo(id)
+  else openBrowserBoard(id).then(({current,all})=>start(current,all))
+    .catch(e => open('无法打开本机脑图', text(String(e)), action('打开本机总图', () => visit(browserHome), 'primary')))
+}
+function startDemo(id:'small'|'large') {
   document.body.dataset.demo = 'true'
   document.body.dataset.pane = 'graph'
   const board = {id,items:[],question:'',log:[],revision:0}
@@ -72,6 +87,4 @@ if (remote) {
   el('#library span').textContent = id==='small'?'小图演练':'大图演练'
   el('#library').onclick = () => library(board)
   map.render()
-} else {
-  Promise.all([read(id),list()]).then(([b,all])=>start(b,all)).catch(e => open('无法打开本机脑图', text(String(e)), action('返回协作示例', () => visit('agreement'), 'primary')))
 }

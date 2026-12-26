@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+- The browser workbench opens a blank map with a single root node on first use. Browser mode saves edits locally without connecting to a project server.
+- Select **示例工程** (Example project) in the top bar to open the nine built-in maps and revisit earlier edits to them. Existing example links still work.
+- Desktop launchers remain at [v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0).
+
 ## 2.0.0
 
 First public release of Stapleport Mindmap.

@@ -18,12 +18,12 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:image" content="https://mindmap.stapleport.com/workbench.png">
-  <meta property="og:image:alt" content="Stapleport Mindmap 工作台中的文件目录、架构与业务分支、脑图和审阅面板">
+  <meta property="og:image:alt" content="Stapleport Mindmap 示例工程的文件目录、架构与业务分支、脑图和审阅面板">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="开发者指南 · 工程脑图、CLI 和 MCP | Stapleport Mindmap">
   <meta name="twitter:description" content="用 Stapleport Mindmap 创建工程、关联需求和文件，备份工程包。用 Node.js 24 运行 workspace.mjs，配置 MCP，核对并接收 AI 提案。">
   <meta name="twitter:image" content="https://mindmap.stapleport.com/workbench.png">
-  <meta name="twitter:image:alt" content="Stapleport Mindmap 工作台中的文件目录、架构与业务分支、脑图和审阅面板">
+  <meta name="twitter:image:alt" content="Stapleport Mindmap 示例工程的文件目录、架构与业务分支、脑图和审阅面板">
   <link rel="icon" type="image/png" href="/logo.png">
 
   <link rel="stylesheet" href="/landing.css">
@@ -44,6 +44,7 @@
   "headline": "开发者指南 · 工程脑图、CLI 和 MCP | Stapleport Mindmap",
   "about": {
     "@type": "SoftwareApplication",
+    "softwareVersion": "2.0.1",
     "name": "Stapleport Mindmap",
     "url": "https://mindmap.stapleport.com/"
   }
@@ -62,19 +63,16 @@
   </header>
   <main class="manual">
     <article>
-      <div class="kicker">开发者使用指南 / v2.0.0</div>
+      <div class="kicker">开发者使用指南 / v2.0.1</div>
       <h1 id="guide">脑图工具 V2 · 计划书</h1>
-      <p class="lead">从一次草稿冲突出发，试着把一条需求连到实现和测试，再用本地工具查找依据、审阅提案。</p>
-      <h2 id="explore">先看一条会改变结果的例外</h2>
-      <p>两个窗口同时编辑一份草稿。第一个窗口保存后，第二个窗口里的版本已经过期。<a href="/desk.html?board=small">打开演练图</a>，在下方选择「双窗冲突」，再点结论定位对应的判断条件。</p>
-      <p>再看<a href="/desk.html?board=v2&amp;node=conflicts&amp;view=studio">工作台自身的架构图</a>。从需求找到保存逻辑，在文件树选中 <code>src/core/board/desk-store.ts</code>，反查还有哪些规则共用该文件。</p>
+      <p class="lead">把一条需求连到实现和测试，再用本地工具查找依据、审阅提案。</p>
       <h2 id="project">创建工程，保存一份副本</h2>
       <ol>
-        <li>选择「工程工作区」→「新建工程」，输入工程名，点「创建总图」。</li>
+        <li><a href="/desk.html">打开工作台</a>。首次进入时，直接从空白脑图的根节点开始。想另建工程时，选择「工程工作区」→「新建工程」，输入工程名，点「创建总图」。</li>
         <li>点「＋ 子节点」添加「保存草稿」。用「关联图与文件」记录实现路径、函数和测试。按 <kbd>/</kbd> 搜索，按 <kbd>F</kbd> 回到当前焦点。</li>
         <li>在「工程工作区」选择「导出工程包」，同时下载 <code>workspace.mjs</code> 和 <code>SKILL.md</code>。把三个文件放到同一个空目录。</li>
       </ol>
-      <aside>网页版默认保存在当前浏览器。导出包包含脑图、备注、关联、绑定路径和变动摘要。完整历史、待审提案和归档快照保留在原工作区。换设备前先导出，并检查副本内容。</aside>
+      <aside>浏览器本地模式把改动保存在当前浏览器，不连接工程服务器。导出包包含脑图、备注、关联、绑定路径和变动摘要。完整历史、待审提案和归档快照保留在原工作区。换设备前先导出，并检查副本内容。</aside>
       <h2 id="cli">用 CLI 查找节点</h2>
       <p>在刚才的目录里用 Node.js 24 运行以下命令。第一条列出工程中的脑图，第二条按问题查找节点。示例使用兼容 Bash 的命令行。</p>
       <pre><code>node workspace.mjs project.workspace.json workspace.list
@@ -86,6 +84,10 @@ node workspace.mjs project.workspace.json map.resolve '{"q":"保存草稿"}'</co
 /path/to/project.workspace.json
 mcp</code></pre>
       <p>只提供获准共享的工程副本。让 Agent 用 <code>map_resolve</code> 查找目标，参考 <code>SKILL.md</code> 生成独立的 <code>*.review.json</code>。回到原工程的「工程工作区」→「接收 AI 结果」，核对节点、原文与基准版本，再确认或拒绝。</p>
+      <h2 id="explore">用示例演练双窗冲突</h2>
+      <p>点顶部「示例工程」可查看 9 张内置脑图和你之前对示例的修改。下面的链接可直接打开对应示例。</p>
+      <p>两个窗口同时编辑一份草稿。第一个窗口保存后，第二个窗口里的版本已经过期。<a href="/desk.html?board=small">打开演练图</a>，在下方选择「双窗冲突」，再点结论定位对应的判断条件。</p>
+      <p>再看<a href="/desk.html?board=v2&amp;node=conflicts&amp;view=studio">工作台自身的架构图</a>。从需求找到保存逻辑，在文件树选中 <code>src/core/board/desk-store.ts</code>，反查还有哪些规则共用该文件。</p>
       <div class="actions"><a class="launch" href="/desk.html">打开工作台<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a class="source" href="https://github.com/Stapleport/stapleport_mindmap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>GitHub</a></div>
     </article>
   </main>

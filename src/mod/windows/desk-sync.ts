@@ -3,10 +3,17 @@ import { defaultView, modes, panes, receives, sends, separate, tabs, type State,
 
 import { connections, hasBuiltinIndex, linkedMaps } from '../../core/project/v2-project.ts'
 
+import { isExample, localEntry } from '../../core/board/workspace.ts'
+import { remote } from '../../core/board/remote.ts'
+
 const params = new URLSearchParams(location.search)
 const slot = params.get('slot') || 'main'
 const last = 'mindmap.desk.active'
-export const boardId = () => params.get('board') || params.get('m') || localStorage.getItem(last) || 'home'
+export function boardId() {
+  const requested = params.get('board') || params.get('m')
+  const previous = localStorage.getItem(last)
+  return remote ? requested || previous || 'home' : localEntry(requested,previous)
+}
 export function windowState(board: Board, receive: (id: string,file?:string) => void, refresh: () => void, apply: (s:WindowView)=>void) {
   const prefix = (id:string) => 'mindmap.desk.view.' + encodeURIComponent(id) + '.'
   const key = prefix(board.id)
@@ -71,7 +78,7 @@ export function windowState(board: Board, receive: (id: string,file?:string) => 
   if (!Object.hasOwn(tabs,state.tab)) state.tab = firstTab
   if (!Object.hasOwn(panes,state.pane)) state.pane = 'full'
   if (!modes.includes(state.mode)) state.mode = '跟随'
-  if (slot === 'main') localStorage.setItem(last, board.id)
+  if (slot === 'main' && (remote || !isExample(board.id))) localStorage.setItem(last, board.id)
   function save() {
     localStorage.setItem(key + slot, JSON.stringify(state))
   }

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { rmSync } from 'node:fs'
 import { loadWorkspace, writeWorkspace, respond, httpApi } from '../workspace.mjs'
 import { sourceHints } from '../src/core/board/preconfirm.ts'
-import { projectContext, projectRoots, projectName, projectLinks, packProject, mapDirectory, pack, unpack, workspaceBoards, joinFiles, splitFiles, group, edges, rollup } from '../src/core/board/workspace.ts'
+import { browserHome, isExample, localEntry, localSeeds, projectContext, projectRoots, projectName, projectLinks, packProject, mapDirectory, pack, unpack, workspaceBoards, joinFiles, splitFiles, group, edges, rollup } from '../src/core/board/workspace.ts'
 import { invoke, reviewPacket } from '../src/core/board/workspace-api.ts'
 import { apply } from '../src/core/board/desk-store.ts'
 import { contentView, markdown, item, pending } from '../src/core/board/desk-data.ts'
@@ -341,4 +341,31 @@ test('分层检索基线按预先指定的目标节点计算首条、前三条�
   }
   t.diagnostic(JSON.stringify({first,top3,total:questions.length,sizes,all:JSON.stringify(data).length}))
   assert.ok(first>=4 && top3>=6)
+})
+
+test('浏览器首次进入只有可编辑的总图，示例在另一个工程内',()=>{
+  const [fresh] = localSeeds(localEntry(null,null))
+  assert.equal(fresh.id,browserHome)
+  assert.equal(fresh.items.length,1)
+  assert.equal(fresh.items[0].label,'未命名脑图')
+  assert.equal(fresh.revision,0)
+  assert.equal(fresh.items.some(pending),false)
+  assert.equal(localSeeds(browserHome)[0].id,fresh.id)
+  const all = [fresh,...boards]
+  const saved = packProject(all,fresh)
+  assert.equal(saved.maps.length,1)
+  assert.equal(saved.links.length,0)
+  assert.equal(projectContext(all,fresh).top,fresh)
+  assert.deepEqual(pack(boards,boards[0]),pack(all,boards[0]))
+})
+
+test('保留自建图和旧链接，旧版自动记住的示例不接管入口',()=>{
+  for (const b of boards) {
+    assert.ok(isExample(b.id))
+    assert.equal(localEntry(null,b.id),browserHome)
+    assert.equal(localEntry(b.id,'custom'),b.id)
+    assert.deepEqual(localSeeds(b.id).map(x=>x.id),boards.map(x=>x.id))
+  }
+  assert.equal(localEntry(null,'custom'),'custom')
+  assert.deepEqual(localSeeds('custom'),[])
 })

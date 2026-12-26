@@ -1,21 +1,24 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.0.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.1) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
-Suppose two windows are editing one draft. The first saves. Can the second still save its older copy? In the [conflict example](https://mindmap.stapleport.com/desk.html?board=small), choose **双窗冲突** and click the verdict to see the rule that changed the answer. Then [inspect the sample source](https://mindmap.stapleport.com/trace.html).
-
-[![Stapleport Mindmap workbench showing the project structure, mind map and review tools](site/workbench.png)](https://mindmap.stapleport.com/desk.html)
+[![Stapleport Mindmap example project showing the project structure, mind map and review tools](site/workbench.png)](https://mindmap.stapleport.com/desk.html)
 
 ## Try it in your browser
 
-The v2.0.0 interface and examples are in Simplified Chinese. No account or AI service is required.
+On your first visit, the [workbench](https://mindmap.stapleport.com/desk.html) opens a blank map with a single root node. Browser mode saves edits locally without connecting to a project server. The interface is in Simplified Chinese. No account or AI service is required.
 
-1. Open the [book fair guide](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions). Compare two ways to pick up a book at a fictional event. Follow an answer back to its source.
-2. Explore [Mindmap’s own architecture](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio). Select a requirement to find its implementation, or pick a file to see which rules depend on it.
-3. Choose **工程工作区** (Workspace) → **新建工程** (New project). Add a child with **＋ 子节点**. Use **关联图与文件** to link a submap, reference another node, or record a file, function and tests.
-4. Press `/` to search, arrow keys to move, `P` to pin a node and `F` to center it. Open **工具** (Tools) for reviews and history.
+1. Select the root and add a child with **＋ 子节点**. Use **关联图与文件** to link a submap, reference another node, or record a file, function and tests.
+2. Press `/` to search, arrow keys to move, `P` to pin a node and `F` to center it. Open **工具** (Tools) for reviews and history.
+
+Choose **示例工程** (Example project) in the top bar to explore nine built-in maps. You’ll also find any edits you previously made to the examples there.
+
+Suppose two windows are editing one draft. The first saves. Can the second still save its older copy? In the [conflict example](https://mindmap.stapleport.com/desk.html?board=small), choose **双窗冲突** and click the verdict to see the rule that changed the answer. Then [inspect the sample source](https://mindmap.stapleport.com/trace.html).
+
+- Open the [book fair guide](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions). Compare two ways to pick up a book at a fictional event. Follow an answer back to its source.
+- Explore [Mindmap’s own architecture](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio). Select a requirement to find its implementation, or pick a file to see which rules depend on it.
 
 **Save a copy before clearing site data.** The web app stores edits in this browser for this site. Under **工程工作区**, choose **导出工程包** to download a workspace JSON file. Opening it creates an independent copy. It includes notes, links, file paths and recent change summaries. Full history, pending proposals and archived snapshots stay in the original workspace.
 
@@ -42,7 +45,7 @@ node workspace.mjs .mindmap init
 npm run workbench -- .mindmap 8745
 ```
 
-Open [the project workbench](http://127.0.0.1:8745/). In a second interactive terminal on the host, run `node server/web.mjs code 8745` and enter the code in the workbench. It grants write access. Keep it out of URLs, chat and logs. For remote access, use [SSH forwarding or the desktop client](desktop/README.md).
+Open [the project workbench](http://127.0.0.1:8745/). In a second interactive terminal on the host, run `node server/web.mjs code 8745` and enter the code in the workbench. It grants write access. Keep it out of URLs, chat and logs. For remote access, use [SSH forwarding or the desktop client](desktop/README.md). The [desktop launchers](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0) remain at v2.0.0.
 
 To start with an export, use `node workspace.mjs project.workspace.json unpack .mindmap` **in place of** the initialization command. Both commands require a directory that does not yet exist. The browser and host keep separate copies.
 

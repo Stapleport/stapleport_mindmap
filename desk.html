@@ -7,10 +7,16 @@
   <link rel="icon" type="image/png" href="./desktop/logo.png">
   <script type="module" src="/src/app/main.ts"></script>
 </head>
-<body class="desk">
+<body class="desk" data-mode="local">
 <header>
-  <div class="brand" role="img" aria-label="Stapleport Mindmap"><img src="./desktop/logo.png" width="34" height="34" alt=""><strong>Stapleport <span>Mindmap</span></strong></div>
-  <button id="projectMenu" class="soft">工程工作区</button>
+  <div class="project-heading">
+    <div class="brand">
+      <img src="./desktop/logo.png" width="34" height="34" alt="Stapleport Mindmap">
+      <div><strong>Stapleport <span>Mindmap</span></strong><div id="workbenchMode" role="status">浏览器本地模式 · 未连接服务器</div></div>
+    </div>
+    <button id="projectMenu" class="soft">工程工作区</button>
+    <button id="examples" hidden>示例工程</button>
+  </div>
   <button id="library" title="切换脑图"><i data-icon="folder"></i><span>我的脑图</span><i data-icon="down"></i></button>
   <button id="studioHome" hidden>工作台</button>
   <button id="find" title="搜索全部节点 (/)"><i data-icon="search"></i><span>搜索节点或路径</span><kbd>/</kbd></button>
@@ -36,12 +42,12 @@
 <aside id="shelf" hidden></aside>
 <div id="workspace">
   <section id="projectTrees" aria-label="项目导航" hidden>
-    <section id="sourceTree">
-      <div class="tree-head"><i data-icon="folder"></i>实际文件目录<button title="折叠全部目录" aria-label="折叠全部目录">−</button></div>
+    <section id="sourceTree" hidden>
+      <div class="tree-head"><i data-icon="folder"></i><span id="sourceTitle">关联路径</span><button title="折叠全部目录" aria-label="折叠全部目录">−</button></div>
       <input type="search" placeholder="查文件或函数" aria-label="查文件或函数">
       <div class="tree-list"></div>
     </section>
-    <div class="grip" role="separator" aria-label="调整文件目录宽度" aria-orientation="vertical" tabindex="0"></div>
+    <div class="grip" role="separator" aria-label="调整文件目录宽度" aria-orientation="vertical" tabindex="0" hidden></div>
     <section id="logicTree">
       <div class="tree-head"><i data-icon="tree"></i>架构与业务<button title="折叠全部分支" aria-label="折叠全部分支">−</button></div>
       <input type="search" placeholder="查架构、模块或备注" aria-label="查架构、模块或备注">
@@ -50,7 +56,7 @@
     <div class="grip" role="separator" aria-label="调整设计目录宽度" aria-orientation="vertical" tabindex="0"></div>
   </section>
   <section id="stage">
-    <div id="treeSwitch" hidden><button>文件目录</button><button>架构与业务</button><button>脑图</button></div>
+    <div id="treeSwitch" hidden><button hidden>关联路径</button><button>架构与业务</button><button>脑图</button></div>
     <section id="columns" hidden aria-label="项目目录"></section>
     <section id="previewBar" aria-label="预确认对照" hidden></section>
 <main tabindex="0" aria-label="可拖动画布，方向键移动焦点">
@@ -116,7 +122,7 @@
 <dialog id="guide">
   <div class="dialogbar"><strong>脑图与工具</strong><button data-close>关闭</button></div>
   <article>
-    <p>从顶部切换工程，工作台左侧并排浏览当前工程的源码与业务，点文件或需求会同步定位脑图。底部可查看关联函数、记备注和补例外，右侧可预确认、拒绝和查看记录。拖动分隔线调整大小，双击还原。</p>
+    <p>从顶部切换工程。在「架构与业务」中点需求可定位脑图。<span class="local-guide">浏览器本地模式下，可手动关联本机文件夹。浏览器只保存文件路径，不读取文件内容。</span>底部可查看关联函数、记备注和补例外，右侧可预确认、拒绝和查看记录。拖动分隔线调整大小，双击还原。</p>
     <p>点节点切换焦点，点右侧数字展开或收起分支。虚线框列出其余节点。拖动画布平移，滚轮缩放。</p>
     <p>左上切换脑图。三份原图可按问题阅读，点分支看判断和引文。可标记疑问，在「回看结论」集中查看，切图或刷新后清空。点「展开原图」进入完整脑图，点「按问题看」或「返回问题」继续阅读。</p>
     <p>在大图或小图演练中，把下方场景切到「双窗冲突」，点结论定位改变判断的例外。</p>

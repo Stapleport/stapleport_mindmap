@@ -1,7 +1,9 @@
 #treeSwitch:not([hidden]) { display:none }
 #projectTrees:not([hidden]) { display:flex; flex:none; background:#101722; color:#bfccdc; font-size:13px }
-#projectTrees section { display:flex; flex-direction:column; min-height:0 }
-#sourceTree { width:clamp(145px,var(--sourceWidth,max(197px,13vw)),23vw) }
+#projectTrees section:not([hidden]) { display:flex; flex-direction:column; min-height:0 }
+#workspace { --source-size:clamp(145px,var(--sourceWidth,max(197px,13vw)),23vw) }
+#workspace:has(#sourceTree[hidden]) { --source-size:0px }
+#sourceTree { width:var(--source-size) }
 #logicTree { width:clamp(145px,var(--logicWidth,13vw),23vw); background:#111b28 }
 .tree-head,.relation-head { display:flex; align-items:center; color:var(--ink); gap:7px; font-weight:600; padding:0 10px; min-height:39px; border-bottom:1px solid var(--line) }
 .tree-head i { color:var(--blue) }
@@ -41,7 +43,7 @@
 .tree-line.current { color:white }
 .grip { flex:0 0 4px; cursor:col-resize; background:var(--bar); border-left:1px solid var(--line); touch-action:none; z-index:1 }
 .grip:hover,.grip:focus-visible { background:var(--mint) }
-.studio #panel { flex-basis:min(var(--panel),max(295px,calc(100vw - 410px - clamp(145px,var(--sourceWidth,max(197px,13vw)),23vw) - clamp(145px,var(--logicWidth,13vw),23vw)))) }
+.studio #panel { flex-basis:min(var(--panel),max(295px,calc(100vw - 410px - var(--source-size) - clamp(145px,var(--logicWidth,13vw),23vw)))) }
 .studio #tabs { gap:1px; padding:0 7px; min-height:39px; font-size:13px }
 .studio #tabs button { height:38px; padding-inline:6px }
 .studio #context { padding:9px 12px }
@@ -101,7 +103,7 @@
 #projectTrees .tree-tool:hover { background:var(--pale) }
 .preconfirming #projectTrees .tree-tool { display:none }
 #relationTitle,#projectMenu { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
-#projectMenu { max-width:16vw; display:block }
+#projectMenu { max-width:clamp(85px,calc(42vw - 446px),16vw); display:block }
 @media (max-width:1050px) {
   .desk #projectMenu { font-size:0; max-width:none; padding-inline:5px; flex:none }
   #projectMenu::after { content:'工程 ▾'; font-size:12px }

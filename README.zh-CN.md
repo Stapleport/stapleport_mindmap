@@ -1,21 +1,24 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.0.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.1) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
-两个窗口同时打开一份草稿。第一个窗口已经保存，第二个窗口还能保存旧稿吗？打开[保存冲突演练](https://mindmap.stapleport.com/desk.html?board=small)，切到「双窗冲突」，点下方结论就能找到改变答案的例外。还可以[对照两版示例代码](https://mindmap.stapleport.com/trace.html)。
-
-[![Stapleport Mindmap 工作台的工程目录、脑图和审阅工具](site/workbench.png)](https://mindmap.stapleport.com/desk.html)
+[![Stapleport Mindmap 示例工程的文件目录、脑图和审阅工具](site/workbench.png)](https://mindmap.stapleport.com/desk.html)
 
 ## 先在浏览器里试试
 
-v2.0.0 的界面和示例使用简体中文。无需注册，也可以不接入 AI。
+首次打开[工作台](https://mindmap.stapleport.com/desk.html)，画布上只有一个根节点。浏览器本地模式把改动保存在当前浏览器，不连接工程服务器。界面使用简体中文，无需注册或接入 AI。
 
-1. 打开虚构的[星湾书展领书指南](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions)，对照两种领书流程，从回答回到原文找依据。
-2. 看看[这款工具自身的架构](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio)。选一条需求找实现，或从一个文件反查哪些规则依赖它。
-3. 点「工程工作区 → 新建工程」，选中节点，点「＋ 子节点」。用「关联图与文件」挂接子图、引用其他节点，或记录文件路径、函数和测试。
-4. 按 `/` 搜索，方向键移动，`P` 固定节点，`F` 将当前节点移到画布中央。点「工具」审阅建议、查看记录。
+1. 选中根节点，点「＋ 子节点」。用「关联图与文件」挂接子图、引用其他节点，或记录文件路径、函数和测试。
+2. 按 `/` 搜索，方向键移动，`P` 固定节点，`F` 将当前节点移到画布中央。点「工具」审阅建议、查看记录。
+
+点顶部「示例工程」可查看 9 张内置脑图。以前对示例的修改也保留在这里。
+
+两个窗口同时打开一份草稿。第一个窗口已经保存，第二个窗口还能保存旧稿吗？打开[保存冲突演练](https://mindmap.stapleport.com/desk.html?board=small)，切到「双窗冲突」，点下方结论就能找到改变答案的例外。还可以[对照两版示例代码](https://mindmap.stapleport.com/trace.html)。
+
+- 打开虚构的[星湾书展领书指南](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions)，对照两种领书流程，从回答回到原文找依据。
+- 看看[这款工具自身的架构](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio)。选一条需求找实现，或从一个文件反查哪些规则依赖它。
 
 **清理站点数据前，请先导出需要保留的内容。** 网页版的改动保存在当前浏览器的当前站点。点「工程工作区 → 导出工程包」下载 JSON。重新打开工程包会创建独立副本。包内有当前脑图、备注、关联、文件路径和近期变动摘要。完整历史、待审提案和归档快照仍保留在原工作区。
 
@@ -42,7 +45,7 @@ node workspace.mjs .mindmap init
 npm run workbench -- .mindmap 8745
 ```
 
-打开[工程主机工作台](http://127.0.0.1:8745/)。在主机的另一个交互终端运行 `node server/web.mjs code 8745`，将连接码输入工作台。连接码有写权限，请勿贴进网址、聊天或日志。远程访问可用 [SSH 转发或桌面客户端](desktop/README.md)。
+打开[工程主机工作台](http://127.0.0.1:8745/)。在主机的另一个交互终端运行 `node server/web.mjs code 8745`，将连接码输入工作台。连接码有写权限，请勿贴进网址、聊天或日志。远程访问可用 [SSH 转发或桌面客户端](desktop/README.md)。[桌面启动器](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0)仍为 v2.0.0。
 
 已有导出的工程包时，用 `node workspace.mjs project.workspace.json unpack .mindmap` 替换初始化命令。两种命令都要求目标目录尚未创建。浏览器副本和主机工程各自独立保存。
 

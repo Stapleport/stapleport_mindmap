@@ -1,5 +1,5 @@
 import { remote, request, source, RemoteError, type Head } from '../core/board/remote.ts'
-import { navigationLabel, projectContext, projectName, projectRoots } from '../core/board/workspace.ts'
+import { browserHome, isExample, navigationLabel, projectContext, projectName, projectRoots } from '../core/board/workspace.ts'
 import { workspaceView } from '../mod/delivery/workspace-panel.ts'
 import { clearScope, rejectSelection, proposalCards, proposalQueue, proposalTools } from '../mod/decisions/confirmation.ts'
 import { editing } from '../mod/decisions/editing.ts'
@@ -270,6 +270,7 @@ export function start(initial: Board,all:Board[]) {
     const name = projectName(context.top,projectRoots(all))
     const menu = el('#projectMenu')
     menu.textContent = context.library ? '切换工程' : '工程 · '+name+' ▾'
+    if (!remote && isExample(board.id)) menu.textContent = '示例工程 ▾'
     menu.title = '工程工作区 · '+name
     el('#library span').textContent = root(board).label
     el('#title').textContent = board.question===root(board).label ? '' : board.question
@@ -302,7 +303,7 @@ export function start(initial: Board,all:Board[]) {
       el('#title').textContent = n.label
       if (bk) el('[data-tab=evidence]').textContent = state.surface==='files'?'工程':'详情'
     }
-    el('#library').inert=el('#projectMenu').inert=!!preview
+    el('#examples').inert=el('#library').inert=el('#projectMenu').inert=!!preview
     closeComparison?.()
     closeComparison=undefined
     if (preview) {
@@ -315,7 +316,11 @@ export function start(initial: Board,all:Board[]) {
     else if (bk && state.tab!=='review') renderTool(a,state,explorer,()=>tab('audit'),()=>editor('新增',undefined,true),()=>editor('讨论'))
     else {
       const hasPlans = builtin && proposalTools(a,explorer?.mark,bk ? ()=>board : undefined)
-      review(a,bk,hasPlans)
+      if (!remote && board.id===browserHome && !board.revision && !preview) {
+        detail.append(caption('开始第一张脑图'),text('给中心节点起个名字，再添加子节点。'),
+          action('命名脑图',a.edit,'primary wide'),
+          hint('内容只保存在当前浏览器。清除站点数据或更换设备前，请先导出工程包。'))
+      } else review(a,bk,hasPlans)
       if (bk && mapReview(board.id)) detail.prepend(action('查看原图审计 →',() => tab('audit'),'soft wide'))
     }
     if (!preview) workspaceView(a,all,state.tab==='review' && host.hidden)
@@ -346,8 +351,10 @@ export function start(initial: Board,all:Board[]) {
         const {versions}=await request<Head>('head')
         if (!busy && !modal.open && (versions.length!==all.length || versions.some(([id,rev])=>
           (id===board.id?board:all.find(b=>b.id===id))?.revision!==rev))) await refresh()
+        el('#workbenchMode').textContent='工程主机 · 已连接'
         status.textContent=source+' · 第 '+board.revision+' 版'
       } catch (e) {
+        el('#workbenchMode').textContent='工程主机 · 已断开'
         status.textContent=e instanceof RemoteError && e.unauthorized?'连接码失效 · 刷新重连':'工程已断开 · 正在重连'
       } finally { checking=false }
     }

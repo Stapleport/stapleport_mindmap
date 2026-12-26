@@ -1,5 +1,5 @@
 import { remote, source } from '../../core/board/remote.ts'
-import { mapDirectory, projectRoots, projectName, type MapEntry } from '../../core/board/workspace.ts'
+import { isExample, mapDirectory, projectRoots, projectName, type MapEntry } from '../../core/board/workspace.ts'
 import { projectMenu } from './workspace-panel.ts'
 import { el } from '../../shared/ui/ui.ts'
 import { previousNames, contentView, mapDocument, markdown, outline, root, snapshot, type Board } from '../../core/board/desk-data.ts'
@@ -112,15 +112,19 @@ function directoryTree(choices:Board[],current:Board,active:string) {
 
 export async function library(board: Pick<Board, "id">,projectOnly=false) {
   try {
-    const choices = await list()
-    const current = choices.find(b=>b.id===board.id) ?? choices.find(b=>b.id==='home')!
+    const all = await list()
+    const current = all.find(b=>b.id===board.id) ?? all.find(b=>b.id==='home') ?? all[0]!
+    const personal = !remote && !!current.space
+    const choices = personal ? all.filter(b=>b.space) : all
+    const legacy = personal ? all.filter(b=>!b.space && !isExample(b.id)) : []
     const menu = projectMenu(choices,current)
     if (remote) {
       const toggle=action(projectOnly?'切换脑图':'工程工作区与 AI 接入',()=>library(board,!projectOnly),'soft')
       return open(projectOnly?'工程工作区 · '+source:'工程脑图 · '+source,
         ...(projectOnly?menu:[directoryTree(choices,current,board.id)]),toggle)
     }
-    if (projectOnly) return open('工程工作区',...menu,row(action('＋ 新建脑图',()=>newBoard(current),'soft'),action('切换脑图',()=>library(board))))
+    const older = legacy.length ? [caption('旧版自建脑图'),row(...legacy.map(b=>action(root(b).label,()=>visit(b.id),'soft')))] : []
+    if (projectOnly) return open('工程工作区',...menu,...older,row(action('＋ 新建脑图',()=>newBoard(current),'soft'),action('切换脑图',()=>library(board))))
     const files = directoryTree(choices,current,board.id)
     const file = document.createElement('input')
     file.type = 'file'
@@ -138,7 +142,7 @@ export async function library(board: Pick<Board, "id">,projectOnly=false) {
     const help = document.createElement('details')
     help.append(part('summary','演练与资料'), row(link('小图演练 ↗','./?m=small'),
       link('大图演练 ↗', './?m=large'), link('工程对照 ↗', './trace.html'), link('计划 ↗', './plan.html')))
-    open('我的脑图',files,
+    open('我的脑图',files,...older,
       row(action('＋ 新建', ()=>newBoard(current), 'primary'), action('导入脑图 JSON', () => file.click(), 'soft'),
         action('工程工作区与 AI 接入',()=>library(board,true),'soft')),help)
     files.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'})

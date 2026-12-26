@@ -1,6 +1,15 @@
 :root { --wash:#182333; --pale:#19363a }
 .grow { flex:1; min-width:0 }
 .row { display:flex; align-items:center; gap:8px }
+.project-heading { display:flex; flex:none; align-items:center; gap:inherit }
+#workbenchMode { font-size:12px; color:var(--quiet); letter-spacing:normal }
+[data-mode=remote] #workbenchMode { color:var(--mint) }
+[data-mode=remote] .local-guide,.preconfirming #examples { display:none }
+#examples { font-size:13px; color:var(--blue) }
+#find { container-type:inline-size; min-width:39px }
+@container (width < 145px) {
+  #find span,#find kbd { display:none }
+}
 #library { min-width:0; max-width:24vw; font-size:13px }
 #library span { text-overflow:ellipsis; overflow:hidden }
 #library i, #actions, .hint, .caption, #panel small, #modal small { color:var(--quiet) }
@@ -70,10 +79,24 @@
 [data-pane=graph] :is(#panel,#divider), [data-pane=inspector] :is(#stage,#divider,footer,#modes),
 [data-demo] :is(#windows,#drawer,#actions,#saved) { display:none }
 [data-pane=inspector] #panel { flex:1 }
+@media(min-width:901px) {
+  :root[data-theme] .desk header,.desk header { gap:clamp(4px,calc(5vw - 55px),16px) }
+  #library { min-width:78px }
+}
+@media(max-width:1100px) {
+  .desk #windows i,.desk #modes i,#find span,kbd { display:none }
+  .desk #modes button { padding-inline:7px }
+  #find { flex:none; margin-left:auto; margin-right:0 }
+}
 @media(max-width:1080px) {
   .desk header { gap:6px; padding-inline:10px }
-  .brand strong, #find span, kbd { display:none }
-  #find { flex:none; margin-left:auto; margin-right:0 }
+  .brand strong { display:none }
+}
+@media(max-width:900px) {
+  .desk header { flex-wrap:wrap; height:auto; padding-block:4px }
+  .project-heading { width:100%; gap:6px }
+  .project-heading .brand { margin-right:auto }
+  #library { flex:1 1 0; max-width:none }
 }
 @media(max-width:760px) {
   #workspace { flex-direction:column }
@@ -85,13 +108,13 @@
   #actions { gap:1px; padding:0 6px }
   .desk header { padding-inline:4px; gap:2px }
   .desk header button { padding-inline:5px; font-size:12px }
-  #library { gap:2px; max-width:27vw }
+  #library { gap:2px }
+  .project-heading { gap:2px }
 }
 @media(max-width:560px) {
-  .desk header { flex-wrap:wrap; height:auto; padding:4px }
+  .desk header { padding:4px }
   #modes { order:10; width:100%; justify-content:center }
   #modes button { flex:1; min-height:26px }
-  #library { flex:1 1 0; max-width:39vw }
   .desk #tabs button { font-size:13px; padding-inline:6px }
   #actions button,nav button { padding-inline:4px; font-size:12px }
   #stats { display:none }
@@ -102,6 +125,7 @@
   #context { display:none }
 }
 @media(max-width:370px) {
+  .project-heading .brand img { display:none }
   #windows { padding-inline:2px }
   .desk #tabs { padding-inline:3px }
 }

@@ -9,8 +9,9 @@
 - [中文介绍](https://mindmap.stapleport.com/): 用开源思维导图梳理需求、源码和例外条件。
 - [中文使用指南](https://mindmap.stapleport.com/plan.html): 在浏览器中建立工程、备份工程包、查询节点并审阅 AI 提案。
 - [Source code](https://github.com/Stapleport/stapleport_mindmap): Build the workbench from source.
-- [Release v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0): Static site, desktop launchers and checksums.
+- [Release v2.0.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.1): Static site and release notes.
+- [Desktop launchers v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0): Desktop downloads and checksums.
 
 ## Scope
 
-Browser data is local by default. Export a project package before clearing site data. An exported package can contain notes and file paths. Give an agent only an authorized copy. A matching map node is a starting point for checking code. Proposals are separate files that a person reviews in the workbench.
+The [workbench](https://mindmap.stapleport.com/desk.html) opens a blank map with one root node on first use. Browser mode saves edits locally without connecting to a project server. Select 示例工程 (Example project) in the top bar for nine built-in maps and previous edits to them. Export a project package before clearing site data. An exported package can contain notes and file paths. Give an agent only an authorized copy. A matching map node is a starting point for checking code. Proposals are separate files that a person reviews in the workbench.

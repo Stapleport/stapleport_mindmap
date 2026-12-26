@@ -1,4 +1,4 @@
-import { clean, contentView, initialBoards, item, mapDocument, pending, root, snapshot, uuid, type Board, type Binding, type Portal } from './desk-data.ts'
+import { clean, contentView, initialBoards, item, mapDocument, outline, pending, root, snapshot, uuid, type Board, type Binding, type Portal } from './desk-data.ts'
 import { mapTitles, purposeMap, viewMap, connections, hasBuiltinIndex, scopes } from '../project/v2-project.ts'
 
 export const keyOf = (b:Board)=>b.space?.key ?? b.id
@@ -19,6 +19,23 @@ const directories:[string,string,DirectoryRow[]][] = [
   ]],
   ['home','我的脑图',[['project',mapTitles['v2-guide'],'v2-guide'],['people','示例与练习','team']]],
 ]
+// Keep the original IDs for shared links and for copies edited before 2.0.1.
+const examples = new Set(directories.flatMap(([id,,entries])=>[id,...entries.map(row=>row[2])]))
+export const isExample = (id:string) => examples.has(id)
+export const browserHome = 'browser-home'
+export function localEntry(requested:string|null,previous:string|null) {
+  if (requested) return requested
+  return previous && !isExample(previous) ? previous : browserHome
+}
+export function localSeeds(id:string):Board[] {
+  if (isExample(id)) return workspaceBoards()
+  if (id!==browserHome) return []
+  const board = outline('未命名脑图','')
+  // One fixed database key prevents two first-run tabs creating two projects.
+  board.id = browserHome
+  board.space = {group:uuid(),id:uuid(),key:'home',root:'home'}
+  return [board]
+}
 const directoryAliases = new Set(directories.flatMap(([, ,entries])=>entries
   .filter(([, , ,kind])=>!kind || kind==='child').map(([id,label,map])=>JSON.stringify([id,label,map]))))
 export function workspaceBoards() {

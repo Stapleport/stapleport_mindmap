@@ -1,3 +1,4 @@
+import type {FileFocus} from './git-file-focus.ts'
 import {visibleFiles} from './git-file-index.ts'
 import {filenameNote} from './git-filename.ts'
 import type {PageBook} from './git-pages.ts'
@@ -5,7 +6,7 @@ import type {Project} from './git-review.ts'
 import {el} from './src/shared/ui/ui.ts'
 import {action,part,hint} from './src/shared/ui/controls.ts'
 
-type View = {open:Set<string>,active?:string}
+type View = {open:Set<string>}
 const views = new WeakMap<PageBook,View>()
 const isDir = (path:string)=>path.endsWith('/')
 const name = (path:string)=>path.split('/').at(isDir(path)?-2:-1)!
@@ -15,9 +16,25 @@ function parents(path:string) {
   return dirs
 }
 
-// The tree is a projection of explicit node bindings. Its only remote input
-// is a single versioned index. No entry is used as a filesystem or API path.
-export function fileTree(book:PageBook,working:Project,active:string|undefined,
+let waiting:ResizeObserver|undefined
+
+function revealFile(list:HTMLElement,button:HTMLElement) {
+  waiting?.disconnect()
+  function scroll() {
+    if (!list.clientHeight || !button.offsetHeight) return
+    waiting?.disconnect()
+    const rect = button.getBoundingClientRect(), bounds = list.getBoundingClientRect()
+    if (rect.top<bounds.top || rect.bottom>bounds.bottom)
+      list.scrollTop += rect.top-bounds.top-Math.max(0,(bounds.height-rect.height)/2)
+  }
+  if (list.clientHeight) scroll()
+  else {
+    waiting = new ResizeObserver(scroll)
+    waiting.observe(button)
+  }
+}
+
+export function fileTree(book:PageBook,working:Project,focus:FileFocus,
     visit:(path:string)=>void,complete:()=>void,fail:(message:string)=>void) {
   const list = el('#sourceTree .tree-list')
   const input = el<HTMLInputElement>('#sourceTree input')
@@ -31,12 +48,29 @@ export function fileTree(book:PageBook,working:Project,active:string|undefined,
   input.setAttribute('aria-label',input.placeholder)
   const view:View = views.get(book) ?? {open:new Set()}
   views.set(book,view)
-  const reveal = !!active && active!==view.active
-  view.active = active
+  waiting?.disconnect()
   const {open} = view
-  if (reveal) {
+  const linked = new Set(focus.paths)
+  const folders = new Set(focus.paths.flatMap(parents))
+  const total = focus.paths.length
+  let position = 0
+  const status = part('div','','tree-tool file-focus')
+  const title = part('span')
+  title.setAttribute('aria-live','polite')
+  status.append(title)
+  input.after(status)
+  function locate(step:number) {
+    position = (position+step+total)%total
     input.value = ''
-    for (const dir of parents(active)) open.add(dir)
+    for (const dir of folders) open.add(dir)
+    render(true)
+  }
+  if (total>1) {
+    const previous = action('↑',()=>locate(-1)), next = action('↓',()=>locate(1))
+    previous.title = '上一个关联文件'
+    next.title = '下一个关联文件'
+    for (const b of [previous,next]) b.setAttribute('aria-label',b.title)
+    status.append(previous,next)
   }
   let pending = false
   const current = ()=>input.oninput===search
@@ -60,11 +94,16 @@ export function fileTree(book:PageBook,working:Project,active:string|undefined,
   }
   function search() {
     if (input.value.trim()) requireIndex(()=>render())
+    else if (total) locate(0)
     else render()
   }
   input.oninput = search
   list.removeAttribute('aria-busy')
   function render(scroll=false) {
+    waiting?.disconnect()
+    const active = focus.paths[position]
+    title.textContent = focus.label+(total>1?' '+(position+1)+'/'+total:'')
+    title.title = active ?? focus.label
     const query = input.value.trim().toLowerCase()
     const partial = !!book.missing.size && !book.files
     const paths = visibleFiles(working.data,book.missing,book.files)
@@ -89,9 +128,10 @@ export function fileTree(book:PageBook,working:Project,active:string|undefined,
       const entries = [...children.get(dir)??[]].sort((a,b)=>Number(isDir(b))-Number(isDir(a)) || a.localeCompare(b))
       for (const path of entries) {
         const row = part('div','','tree-line')
-        row.style.paddingLeft = 4+depth*12+'px'
+        row.style.paddingLeft = 'min('+(4+depth*12)+'px, 45%)'
         html.append(row)
         if (isDir(path)) {
+          if (folders.has(path)) row.classList.add('ancestor')
           const expanded = !!query || open.has(path)
           const toggle = ()=>requireIndex(()=>{
             if (expanded) { for (const id of open) if (id.startsWith(path)) open.delete(id) }
@@ -124,6 +164,11 @@ export function fileTree(book:PageBook,working:Project,active:string|undefined,
           const label = part('span',note)
           label.append(part('small',name(path)))
           button.append(label)
+          if (linked.has(path)) {
+            row.classList.add('linked')
+            button.dataset.linked = 'true'
+            button.title = focus.label+' · '+button.title
+          }
           if (active===path) {
             row.classList.add('current')
             button.setAttribute('aria-current','true')
@@ -137,12 +182,13 @@ export function fileTree(book:PageBook,working:Project,active:string|undefined,
     if (!html.childElementCount) html.append(hint(query?'没有匹配的关联文件':'当前工程暂无关联文件'))
     if (partial && !book.sources) html.append(action('读取全部关联文件',complete,'tree-tool'))
     list.replaceChildren(html)
-    if (scroll) chosen?.scrollIntoView({block:'nearest',inline:'nearest'})
+    if (scroll && chosen) revealFile(list,chosen)
     plus.disabled = !!query || !closed.length
     minus.disabled = !!query || !deepest.length
     plus.onclick = ()=>requireIndex(()=>{ for (const dir of closed) open.add(dir); render() })
     minus.onclick = ()=>{ for (const dir of deepest) open.delete(dir); render() }
   }
-  render(reveal)
-  if (reveal && book.sources && book.missing.size && !book.files) requireIndex(()=>render(true))
+  if (total) locate(0)
+  else render()
+  if (total && book.sources && book.missing.size && !book.files) requireIndex(()=>render(true))
 }

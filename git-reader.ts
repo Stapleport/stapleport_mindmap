@@ -1,3 +1,4 @@
+import {ensureFocus,fileFocus,loadFocus} from './git-file-focus.ts'
 import {fileTree} from './git-file-tree.ts'
 import {fileTarget} from './git-file-index.ts'
 import type {PageBook} from './git-pages.ts'
@@ -258,7 +259,7 @@ function bindDesk() {
   el('#close').onclick = ()=>modal.close()
   el('#undo').hidden = true
   el('#guide article').replaceChildren(
-    text('点顶部图名切图。工程目录按实际路径列出已关联文件，可查中文备注和原名。选中业务节点自动预览下级，＋ 和 − 逐层展开或收起。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
+    text('点顶部图名切图。工程目录按实际路径列出已关联文件，可查中文备注和原名。点业务节点，工程目录会展开并高亮对应文件。用 ↑ ↓ 逐个查看，点文件回到对应节点。业务树自动预览下级，＋ 和 − 逐层展开或收起。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
     text('点「暂存修改」将改动和批次说明保存在此浏览器。用同一账号重开仓库可继续编辑。单条留言只留在当前页面。点顶部「暂存」核对、导出或合发一条 Issue。发送成功或放弃后清空本批暂存。'),
     el('#guide dl'))
   el('[data-tab=review]').textContent='确认'
@@ -280,14 +281,27 @@ function bindDesk() {
 }
 function pick(id:string,file?:string) { select(board,id,file) }
 function visit(id:string,target?:string,file?:string) { select(all.find(b=>b.id===id)!,target,file) }
-function select(target:Board,id?:string,file?:string) {
+function select(target:Board,id?:string,file?:string,follow=true) {
   modal.close()
   const key = keyOf(target)
   if (book.missing.has(key)) {
     run(async()=>{
       notify('正在读取「'+root(target).label+'」…')
-      await book.ensure(key)
+      await ensureFocus(book,key,file?undefined:id)
       redisplay(key,id,file)
+    })
+    return
+  }
+  const nextCatalog = board===target ? catalog : catalogView(target,working.boards)
+  const shown = nextCatalog?.display ?? target
+  const selected = id && item(shown,id) || root(shown)
+  const bindings = book.bindings || working.data.maps.some(m=>m.bindings?.length)
+  const focus = bindings && fileFocus(shown,selected,working.boards,book.missing,file,!!id && follow)
+  if (focus && focus.load.length && !busy) {
+    run(async()=>{
+      notify('正在定位关联文件…')
+      await loadFocus(book,shown,selected,focus)
+      redisplay(key,id)
     })
     return
   }
@@ -295,23 +309,18 @@ function select(target:Board,id?:string,file?:string) {
     const {panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing} = state.view
     state.view = {...defaultView(),panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing}
   }
-  if (board!==target) {
-    board = target
-    catalog = catalogView(board,working.boards)
-  }
-  const shown = display()
-  node = id && item(shown,id) || root(shown)
+  board = target
+  catalog = nextCatalog
+  node = selected
   state.selected = node.id
   state.file = file
   const folder = currentFolder()
   const path = pathOf(shown,node)
   el('#library span').textContent = root(board).label
   el('#library').title = '切换脑图 · '+keyOf(board)
-  const bindings = book.bindings || working.data.maps.some(m=>m.bindings?.length)
-  const active = state.file || node.files?.[0]?.file
   studio({board:shown,n:node,pick},state,path,projectContext(all,shown),{},{
     visit,pick,save:()=>{},note:()=>startEdit('annotate'),exception:()=>startEdit('exception'),
-    catalog:bindings?()=>fileTree(book,working,active,openFile,()=>run(complete),message=>notify(message,true)):navigate,
+    catalog:focus?()=>fileTree(book,working,focus,openFile,()=>run(complete),message=>notify(message,true)):navigate,
     missing:book.missing,loadMaps:keys=>run(async()=>{
       await book.ensureMany(keys)
       redisplay(keyOf(board),node.id,state.file)
@@ -366,7 +375,7 @@ function select(target:Board,id?:string,file?:string) {
   renderIssues()
   map ??= graph(display,()=>state.selected,()=>state.view,pick,()=>{},undefined,{
     boards:()=>all,visit,catalog:()=>!!catalog,blocked:()=>busy || reader.hidden,
-    enter:id=>{ pick(id); el('#openMap').click() }
+    enter:id=>{ select(board,id,undefined,false); el('#openMap').click() }
   })
   map.render()
 }
@@ -428,7 +437,7 @@ async function refresh(client:ReturnType<typeof github>,name=repository,current?
   const next = current ?? await client.open()
   const first = reader.hidden
   const key = board && keyOf(board), id = node?.id
-  if (key && next.main.boards.has(key)) await next.ensure(key)
+  if (key && next.main.boards.has(key)) await ensureFocus(next,key,id)
   book = next
   main = working = book.main
   api = client

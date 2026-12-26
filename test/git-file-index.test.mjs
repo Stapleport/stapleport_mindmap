@@ -2,6 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {fileIndex,fileRows,fileRoots,readFileRows,fileTarget,visibleFiles} from '../git-file-index.ts'
 import {buildPages,openPages} from '../git-pages.ts'
+import {ensureFocus,fileFocus} from '../git-file-focus.ts'
+import {project} from '../git-review.ts'
 
 const sha = 'a'.repeat(40)
 const code = 'lib/src/ui/index.ts', spec = 'test/ui/index.test.ts'
@@ -83,4 +85,101 @@ test('older indexes with no directory can resolve bindings from the canonical pa
   const book = await openPages(index,sha,assert.fail,async()=>({sha,workspace:data}),assert.fail)
   assert.deepEqual(await book.paths(),fileIndex(data))
   assert.equal(book.missing.size,0)
+})
+
+function resolveFile({boards},key,id,missing=new Map(),file,selected=true) {
+  const board = boards.get(key)
+  return fileFocus(board,board.items.find(n=>n.id===id),boards,missing,file,selected)
+}
+
+test('node focus deduplicates exact implementation and test paths, with an explicit file taking priority',()=>{
+  const data = fixture()
+  data.maps[1].bindings.push(binding('leaf',other,[spec,'tests/other.ts']),binding('leaf',code))
+  const view = project({sha,workspace:data})
+  const selected = resolveFile(view,'a','leaf')
+  assert.deepEqual(selected,{label:'直接关联',paths:[code,other,spec,'tests/other.ts'],load:[]})
+  assert.deepEqual(resolveFile(view,'a','leaf',undefined,spec).paths,[spec])
+  assert.deepEqual(resolveFile(view,'b','leaf').paths,[code])
+  assert.deepEqual(resolveFile(view,'home','leaf'),{label:'暂无关联文件',paths:[],load:[]})
+})
+
+test('the nearest bound layer wins, with a labelled ancestor fallback and no sibling matches',()=>{
+  const data = fixture()
+  data.maps[0].document.root.children.push({id:'sibling',label:'Sibling',children:[]})
+  data.maps[0].bindings = [binding('root','base.ts'),binding('sibling',other)]
+  const children = data.maps[0].document.root.children[0].children
+  children.push({id:'first',label:'First',children:[{id:'nested',label:'Nested',children:[]}]},
+    {id:'second',label:'Second',children:[]})
+  const focus = id=>resolveFile(project({sha,workspace:data}),'home',id)
+  assert.deepEqual(focus('leaf'),{label:'沿用上级',paths:['base.ts'],load:[]})
+  data.maps[0].bindings.push(binding('nested','deep.ts'))
+  assert.deepEqual(focus('leaf').paths,['deep.ts'])
+  data.maps[0].bindings.push(binding('first',code,[spec]),binding('second','other.ts'))
+  assert.deepEqual(focus('leaf'),{label:'下级关联',paths:[code,'other.ts',spec],load:[]})
+  assert.deepEqual(focus('root').paths,['base.ts'])
+})
+
+test('a submap entry loads just its bound page, even when the entire outline is visible',async()=>{
+  const data = fixture()
+  data.links = [
+    {from:'home',node:'leaf',kind:'child',map:'a',target:'leaf'},
+    {from:'home',node:'leaf',kind:'reference',map:'b',target:'root'}
+  ]
+  data.maps[1].bindings[0] = binding('root','outside.ts')
+  const {index,pages} = await buildPages(data,sha)
+  const loaded = []
+  const book = await openPages(index,sha,async slot=>{ loaded.push(slot);return pages[Number(slot)] },assert.fail,assert.fail)
+  assert.equal(book.missing.get('a'),book.main.boards.get('a').items.length)
+  await ensureFocus(book,'home')
+  await ensureFocus(book,'home','root')
+  assert.deepEqual(loaded,[])
+  assert.deepEqual(resolveFile(book.main,'home','leaf',book.missing,undefined,false).load,[])
+  assert.deepEqual(resolveFile(book.main,'home','leaf',book.missing).load,['a'])
+  await ensureFocus(book,'home','leaf')
+  assert.deepEqual(resolveFile(book.main,'home','leaf',book.missing),{label:'下级关联',paths:[code,spec],load:[]})
+  await ensureFocus(book,'home','leaf')
+  assert.deepEqual(loaded,['001'])
+})
+
+test('a linked node with its own bindings never triggers a submap fetch',async()=>{
+  const data = fixture()
+  data.links = [{from:'home',node:'leaf',kind:'child',map:'a',target:'root'}]
+  data.maps[0].bindings = [binding('leaf','local.ts')]
+  const {index} = await buildPages(data,sha)
+  const book = await openPages(index,sha,assert.fail,assert.fail,assert.fail)
+  await ensureFocus(book,'home','leaf')
+  assert.deepEqual(resolveFile(book.main,'home','leaf',book.missing).paths,['local.ts'])
+})
+
+test('focus retries a failed link and resolves the next layer without reading the full package',async()=>{
+  const data = fixture()
+  data.maps[0].document.root.children[0].children.push({id:'detail',label:'Detail',children:[]})
+  data.links = [
+    {from:'home',node:'leaf',kind:'child',map:'a',target:'root'},
+    {from:'home',node:'detail',kind:'child',map:'b',target:'root'}
+  ]
+  data.maps[1].bindings = []
+  const {index,pages} = await buildPages(data,sha)
+  const loaded = []
+  const book = await openPages(index,sha,async slot=>{
+    loaded.push(slot)
+    if (loaded.length===1) throw Error('retry')
+    return pages[Number(slot)]
+  },assert.fail,assert.fail)
+  await assert.rejects(ensureFocus(book,'home','leaf'),/retry/)
+  await ensureFocus(book,'home','leaf')
+  assert.deepEqual(loaded,['001','001','002'])
+  assert.deepEqual(resolveFile(book.main,'home','leaf',book.missing).paths,[other,'guide.md'])
+})
+
+test('an entry follows child maps only up to the first map boundary',()=>{
+  const data = fixture()
+  data.maps[1].bindings = []
+  data.links = [
+    {from:'home',node:'leaf',kind:'child',map:'a',target:'root'},
+    {from:'a',node:'leaf',kind:'child',map:'b',target:'root'}
+  ]
+  const view = project({sha,workspace:data})
+  assert.deepEqual(resolveFile(view,'home','leaf').paths,[])
+  assert.deepEqual(resolveFile(view,'a','leaf').paths,[other,'guide.md'])
 })

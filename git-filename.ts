@@ -47,7 +47,7 @@ const terms = new Map(Object.entries({
   'git-editor':'脑图节点编辑','git-filename':'文件名备注','git-login':'GitHub 登录','git-navigation':'工程导航',
   'git-reader':'GitHub 工程阅读','git-review':'提案对比与审阅','git-stage':'修改暂存','page-index':'分图索引',
   'issue-agent':'议题处理助手','agent-bridge':'智能体桥接','map-reviews':'脑图审查记录','project-index':'工程索引',
-  'git-file-tree':'工程目录树','git-file-index':'工程文件索引','logic-tree':'逻辑树','file-index':'文件索引','file-tree':'文件树',
+  'git-file-focus':'节点与文件联动','git-file-tree':'工程目录树','git-file-index':'工程文件索引','logic-tree':'逻辑树','file-index':'文件索引','file-tree':'文件树',
   agent:'智能体',api:'接口',app:'应用',application:'应用',architecture:'架构',audit:'审查',auth:'认证',
   base:'基础',batch:'批量',board:'看板',body:'正文',button:'按钮',cache:'缓存',canvas:'画布',card:'卡片',
   client:'客户端',common:'通用',component:'组件',components:'组件',config:'配置',configuration:'配置',

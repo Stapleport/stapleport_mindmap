@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.1
+
+- Select a business node to reveal its linked files and tests. Use ↑ and ↓ to move between matches. Select the same node again to reopen collapsed folders or clear a file search.
+- The file tree identifies matches from a child branch or an ancestor when the node has no direct links. It clears stale highlights if no links apply. On small screens, the selected file scrolls into view when you open the file tab.
+- In indexed projects, selecting a submap entry loads the relevant map on demand. GitHub permissions and the project format are unchanged.
+
+- 点「架构与业务」中的节点，「工程目录」自动展开并高亮关联文件和测试。用 ↑ ↓ 逐个定位。再次点同一节点，可重新展开目录并清除文件筛选。
+- 没有直接绑定时会标明「下级关联」或「沿用上级」。没有匹配项时清除原高亮。手机切回「工程目录」可直接看到当前文件。
+- 有分图索引时，点击子图入口按需补读对应分图。GitHub 权限和工程包格式保持不变。
+
 ## 2.5.0
 
 - The GitHub workbench automatically uses an [optional map index](AGENT-GUIDE.md#private-github-projects) in the same private repository when it matches the package on `main`. The directory and home map load first. Other maps load when you open them. Revisiting a map at the same commit reuses the copy in memory.

@@ -9,7 +9,7 @@
 - [中文介绍](https://mindmap.stapleport.com/): 用开源思维导图梳理需求、源码和例外条件。
 - [中文使用指南](https://mindmap.stapleport.com/plan.html): 在浏览器中建立工程、备份工程包、查询节点并审阅 AI 提案。
 - [Source code](https://github.com/Stapleport/stapleport_mindmap): Build the workbench from source.
-- [Release v2.5.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.0) includes the static site, checksums and release notes.
+- [Release v2.5.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.1) includes the static site, checksums and release notes.
 - [Desktop v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) provides Windows and macOS clients.
 - [Desktop setup](https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.0/desktop/README.md) covers system SSH, local services and manual tunnels.
 
@@ -29,9 +29,11 @@ The [workbench](https://mindmap.stapleport.com/desk.html) opens a blank map with
 
 [GitHub mode](https://mindmap.stapleport.com/git.html) uses a dedicated private repository with `project.workspace.json` at the root of `main`. Sign in with GitHub or use a short-lived manual token. The browser reads project files and posts Issues and comments directly through GitHub. It never writes repository files or reads local directories.
 
-The workbench automatically uses an [optional map index](https://mindmap.stapleport.com/en/plan.html#map-index) in the same private repository when it matches the package on `main`. It loads the directory and home map first, then fetches other maps as you open them. Revisiting a map at the same commit reuses the copy in memory. Repositories without an index still open the full package. Full exports and proposal reviews use the original `project.workspace.json`.
+The workbench automatically uses an [optional map index](https://mindmap.stapleport.com/en/plan.html#map-index) in the same private repository when it matches the package on `main`. It loads the directory and home map first, then fetches other maps as you open them or locate files in a submap. Revisiting a map at the same commit reuses the copy in memory. Repositories without an index still open the full package. Full exports and proposal reviews use the original `project.workspace.json`.
 
-On HTTPS sites with [persistent sign-in enabled](https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/SECURITY.md#github-sign-in), an encrypted HttpOnly cookie holds the GitHub App session. The Worker renews short-lived access tokens as needed. The workbench rechecks repository access and the numeric ID before reopening the last project. Disconnect or sign out to clear the browser session. Revoke access separately in GitHub settings. Manual tokens and GitHub App tokens issued without a session key stay in memory.
+On HTTPS sites with [persistent sign-in enabled](https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.1/SECURITY.md#github-sign-in), an encrypted HttpOnly cookie holds the GitHub App session. The Worker renews short-lived access tokens as needed. The workbench rechecks repository access and the numeric ID before reopening the last project. Disconnect or sign out to clear the browser session. Revoke access separately in GitHub settings. Manual tokens and GitHub App tokens issued without a session key stay in memory.
+
+Select a node in the business tree to expand its folders, scroll to the first linked file and highlight all matches. Use ↑ and ↓ to move between files. Click a file to jump back to a matching node. The file tree shows direct links first, including tests. If there are none, it labels matches from the nearest linked descendants or, failing that, the closest linked ancestor.
 
 The workbench groups maps by directory for navigation. Directory groups use the same layout as other branches, with the main path running right and siblings stacked below. Both modes share theme preferences on the same origin.
 
@@ -41,4 +43,4 @@ The GitHub workbench stores staged edits, the batch note and identifiers in `loc
 
 Switching repositories or signing out keeps saved batches, including private text and paths. On shared devices, choose 暂存 → 导出修改 and then 放弃全部 for each batch before disconnecting. Successful submission or undoing the last edit also clears the batch.
 
-The separately authorized [agent CLI](https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.0/AGENT-GUIDE.md#private-github-projects) runs on demand. For a `mindmap-batch/1` Issue, `propose --issue N` creates a local `agent/issue-N` branch. Review the published batch in the workbench and reply in an Issue comment. Publication and integration require separate authorization.
+The separately authorized [agent CLI](https://github.com/Stapleport/stapleport_mindmap/blob/v2.5.1/AGENT-GUIDE.md#private-github-projects) runs on demand. For a `mindmap-batch/1` Issue, `propose --issue N` creates a local `agent/issue-N` branch. Review the published batch in the workbench and reply in an Issue comment. Publication and integration require separate authorization.

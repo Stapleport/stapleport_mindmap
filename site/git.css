@@ -83,3 +83,12 @@
 #sourceTree .file-tree .leaf small { display:block; width:auto; color:var(--quiet); font:11px/1.5 ui-monospace,monospace }
 #sourceTree .file-tree .tree-entry:disabled { opacity:1; cursor:default }
 #sourceTree .file-tree[aria-busy=true] { opacity:.65; cursor:progress }
+#projectTrees #sourceTree .file-focus { display:flex; flex:none; align-items:center; gap:2px; min-height:25px; margin:0 8px 6px; padding:0 2px; border:none; color:var(--quiet); background:transparent; cursor:default }
+.file-focus span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.file-focus button { min-width:24px; min-height:25px; padding:0; font-size:14px; color:var(--mint) }
+.file-focus button:hover { background:var(--pale) }
+#sourceTree .file-tree .ancestor .tree-entry { color:var(--blue) }
+#sourceTree .file-tree .linked { background:color-mix(in srgb,var(--blue) 9%,var(--bar)); box-shadow:inset 2px 0 var(--blue) }
+#sourceTree .file-tree .linked .tree-entry { color:var(--blue); font-weight:600 }
+#sourceTree .file-tree .current { background:color-mix(in srgb,var(--blue) 19%,var(--bar)); box-shadow:inset 3px 0 var(--blue) }
+#sourceTree .file-tree .current small { color:var(--ink) }

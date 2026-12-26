@@ -17,6 +17,7 @@ test('同名源码仅在对应目录使用专用说明',()=>{
     'src/focus.ts':'焦点',
     'git-pages.ts':'工程分图加载',
     'git-file-index.ts':'工程文件索引',
+    'git-file-focus.ts':'节点与文件联动',
     'src/mod/engineering/logic-tree.ts':'逻辑树',
     'test/git-pages.test.mjs':'工程分图加载测试',
     'src/core/board/workspace-api.ts':'脑图工程接口',

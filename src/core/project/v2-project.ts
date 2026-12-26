@@ -95,7 +95,7 @@ export const modules:Module[] = [
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
       'git.html','git-reader.ts','git-review.ts','git-client.ts','git-login.ts','github-login.mjs','issue-agent.mjs','page-index.mjs','git-pages.ts',
-      'git-directory.ts','git-navigation.ts','git-filename.ts','git-file-index.ts','git-file-tree.ts','git-batch.ts','git-stage.ts','git-editor.ts',
+      'git-directory.ts','git-navigation.ts','git-filename.ts','git-file-index.ts','git-file-focus.ts','git-file-tree.ts','git-batch.ts','git-stage.ts','git-editor.ts',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
     tests:tests('environment git-client git-filename git-file-index git-pages git-review git-login git-directory git-layout git-batch git-stage preference github-login issue-agent page-index library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },

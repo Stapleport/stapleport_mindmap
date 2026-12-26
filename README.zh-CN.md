@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.5.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.0) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.5.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.1) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -30,9 +30,11 @@
 4. 点「暂存」查看多张图的改动清单。核对后可补充批次说明，合发一个 Issue，也可以放弃整批改动。仍可针对单个节点留言。已锁定或有待审提案的节点只能讨论。
 5. 另行授权并启动你的 [Agent](AGENT-GUIDE.md#private-github-projects)。提案发布后，在工作台对照整批改动，通过 Issue 评论采纳、驳回或讨论。命令行工具不会自动推送或合并。改动按授权合入后，重新打开工程查看结果。
 
-**按文件或业务定位。** 「工程目录」只列出已关联的文件和测试，保留相对路径的每一级目录。可按中文备注、原名或路径搜索。点文件跳到对应节点，在下方查看所有关联。「架构与业务」会自动预览下一级，包含子图入口。点 ＋ 展开一层，点 − 收起最深一层。点顶部图名切换脑图。没有文件关联时，左栏显示工程图集。
+**按文件或业务定位。** 「工程目录」只列出已关联的文件和测试，保留相对路径的每一级目录。可按中文备注、原名或路径搜索。点「架构与业务」里的节点，「工程目录」会自动展开路径，滚动到第一个关联文件并高亮所有匹配项。用 ↑ ↓ 逐个查看，点文件回到对应节点。优先显示直接关联的文件和测试。没有直接关联时，先看最近的下级，再看最近的上级。左栏会标出关联来源。
 
-**按需打开脑图。** 工程较大时，可以在同一私库中[生成分图索引](AGENT-GUIDE.md#private-github-projects)。工作台会自动识别与 `main` 上工程包匹配的索引，先加载目录和首页，其他图在打开时才读取。同一提交下切回已打开的图时，工作台会复用内存中的内容。没有索引的仓库仍按原方式加载完整工程包。选中子图入口可以预览下一层，点箭头进入原图。打开工程图集，选择「搜索全部节点」可跨图定位。导出、全局搜索、查看全部关联或核对批量提交时，工作台会读取原始的 `project.workspace.json`。
+「架构与业务」会自动预览下一级，包含子图入口。点 ＋ 展开一层，点 − 收起最深一层。点顶部图名切换脑图。没有文件关联时，左栏显示工程图集。
+
+**按需打开脑图。** 工程较大时，可以在同一私库中[生成分图索引](AGENT-GUIDE.md#private-github-projects)。工作台会自动识别与 `main` 上工程包匹配的索引，先加载目录和首页，打开其他图或定位子图中的文件时再读取相应内容。同一提交下切回已打开的图时，工作台会复用内存中的内容。没有索引的仓库仍按原方式加载完整工程包。选中子图入口可以预览下一层，点箭头进入原图。打开工程图集，选择「搜索全部节点」可跨图定位。导出、全局搜索、查看全部关联或核对批量提交时，工作台会读取原始的 `project.workspace.json`。
 
 **发送前检查。** 归档会从提案中的工程包移除整条分支。如果想保留，请在发送前撤销。每批最多 200 项改动，整个 Issue 的 JSON 正文最多 60,000 个字符。
 
@@ -71,7 +73,7 @@ npm run dev
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.5.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.5.1 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.1)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

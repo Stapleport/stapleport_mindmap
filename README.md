@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.5.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.0) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.5.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.5.1) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -30,9 +30,11 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 4. Select **暂存** (Staged changes). Check the edits across all maps, add an optional note and send one Issue, or discard the batch. You can still send a message about a single node. Locked nodes and nodes with pending proposals are open for discussion only.
 5. Authorize and run your [agent](AGENT-GUIDE.md#private-github-projects) separately. Once it publishes a proposal, compare the full batch in the workbench. Accept, reject or discuss it in an Issue comment. The CLI never pushes or merges. Reopen the project after an authorized merge to see the result.
 
-**Navigate by file or topic.** The file tree preserves the folder structure of files and tests linked to map nodes. Search by original path, filename or Chinese label. Clicking a file takes you to a matching node and shows its links. The business tree previews the next level, including linked submaps. Use **+** to expand one level and **−** to collapse the deepest visible level. Click the map title at the top to switch maps. Projects without bindings show the map library in the first pane.
+**Navigate by file or topic.** The file tree preserves the folder structure of files and tests linked to map nodes. Search by original path, filename or Chinese label. Select a node in the business tree to expand its folders, scroll to the first linked file and highlight all matches. Use ↑ and ↓ to move between files. Click a file to jump back to a matching node. The file tree shows direct links first, including tests. If there are none, it labels matches from the nearest linked descendants or, failing that, the closest linked ancestor.
 
-**Open maps on demand.** For a large project, you can [generate a map index](AGENT-GUIDE.md#private-github-projects) in the same private repository. The workbench automatically detects an index that matches the package on `main`. It loads the directory and home map first, then fetches other maps as you open them. Returning to a map at the same commit reuses the copy in memory. Without an index, the workbench opens the full package as before. Use **搜索全部节点** in the map library to search all maps. Export, full search and proposal review use the original `project.workspace.json`.
+The business tree previews the next level, including linked submaps. Use **+** to expand one level and **−** to collapse the deepest visible level. Click the map title at the top to switch maps. Projects without bindings show the map library in the first pane.
+
+**Open maps on demand.** For a large project, you can [generate a map index](AGENT-GUIDE.md#private-github-projects) in the same private repository. The workbench automatically detects an index that matches the package on `main`. It loads the directory and home map first, then fetches other maps as you open them or locate files in a submap. Returning to a map at the same commit reuses the copy in memory. Without an index, the workbench opens the full package as before. Use **搜索全部节点** in the map library to search all maps. Export, full search and proposal review use the original `project.workspace.json`.
 
 **Before sending.** Archiving removes the whole branch from the proposed package. Undo it before sending if you need to keep that branch. Split large requests into batches of up to 200 edits and 60,000 characters of JSON each.
 
@@ -71,7 +73,7 @@ For GitHub App sign-in, [deploy a same-origin Worker](SECURITY.md#self-hosting-g
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.5.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.5.1 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.5.1) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

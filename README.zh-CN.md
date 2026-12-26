@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.3.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.3.1) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.4.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.0) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -22,22 +22,23 @@
 
 **清理站点数据前，请先导出需要保留的内容。** 普通工作台将改动保存在当前浏览器，只通过 JSON 工程包导入和导出工程。需要直接读写项目目录时，请用桌面 SSH 或显式启动的本机服务。点「工程工作区 → 导出工程包」下载 JSON。重新打开工程包会创建独立副本。包内有当前脑图、备注、关联、文件路径和近期变动摘要。完整历史、待审提案和归档快照仍保留在原工作区。
 
-## 从 GitHub 私库只读打开
+## 在 GitHub 私库工程里提出修改
 
-1. 把检查过的工程包命名为 `project.workspace.json`，放在独立私有仓库的 main 分支根目录，启用 Issues。只跟踪工程包和可选的 `.gitignore`。现有工作台的副本不会自动同步。
-2. 打开[只读页面](https://mindmap.stapleport.com/git.html)，点「使用 GitHub 登录」。首次使用点「安装或调整授权」[安装应用](https://github.com/apps/stapleport-mindmap/installations/new)。选「Only select repositories」，只勾选自己的脑图专用私库。应用请求 Contents 只读、Issues 读写、Metadata 只读。组织仓库可能需要管理员批准。回到页面点「刷新仓库」，选择仓库后点「打开工程」。
-3. 选中节点，点「＋ 子节点」「改文字」「关联图与文件」或「记备注」会打开 Issue 草稿。核对并发送后，GitHub 才会收到留言、图和节点编号及基准提交。工作台不会直接修改工程包。
-4. 如果 Agent 提交了文字提案，点「查看提案」对照原文，通过评论采纳、驳回或讨论。Agent 按授权合入改动后，刷新读取新版本。
+1. 把检查过的工程包命名为 `project.workspace.json`，放在独立私库的 `main` 分支根目录，启用 Issues。只跟踪工程包和可选的 `.gitignore`。现有工作台的副本不会自动同步。
+2. 打开 [GitHub 工作台](https://mindmap.stapleport.com/git.html)，点「使用 GitHub 登录」。首次使用点「安装或调整授权」[安装应用](https://github.com/apps/stapleport-mindmap/installations/new)。选「Only select repositories」，只勾选自己的脑图专用私库。应用请求 Contents 只读、Issues 读写、Metadata 只读。组织仓库可能需要管理员批准。回到页面点「刷新仓库」，选择仓库后点「打开工程」。
+3. 直接在图上改文字、新增节点、写备注和例外、关联图或文件、归档节点。例外会显示为以「例外 · 」开头的子节点。可以撤销，也可以切到其他图继续改。
+4. 点「暂存」查看多张图的改动清单。核对后可补充批次说明，合发一个 Issue，也可以放弃整批改动。仍可针对单个节点留言。已锁定或有待审提案的节点只能讨论。
+5. 另行授权并启动你的 [Agent](AGENT-GUIDE.md#private-github-projects)。提案发布后，在工作台对照整批改动，通过 Issue 评论采纳、驳回或讨论。命令行工具不会自动推送或合并。改动按授权合入后，重新打开工程查看结果。
 
-GitHub 工程在工作台中只读打开。你可以切换脑图、查看关联、搜索、缩放、固定节点或进入全屏。仓库路径索引不读取电脑目录，也不授予项目服务器访问权限。
+**发送前检查。** 归档会从提案中的工程包移除整条分支。如果想保留，请在发送前撤销。每批最多 200 项改动，整个 Issue 的 JSON 正文最多 60,000 个字符。
 
-图集和原本平铺的子图目录会按图 ID 中 `/` 前的目录名自动分组。例如，`guide/setup` 和 `guide/faq` 会归到 `guide` 组。分组仅用于导航，留言仍关联所选的图和节点。
+**恢复暂存。** 当前标签页的 `sessionStorage` 暂存未发送的改动和批次说明。刷新后，在原标签页登录同一 GitHub 账号，打开同一仓库的同一提交即可恢复。无法核实 GitHub 用户 ID 或写入会话存储时，新改动只保留在内存中。断开连接或关闭标签页前，请先发送或导出改动。若 `main` 已更新，工作台会拦截过期请求。请按新版本核对后重新发起。
+
+**访问权限。** 浏览器仅在内存中保留访问令牌和完整工程，直接向 GitHub 读取工程包、提交 Issue 和评论。工作台不写仓库文件，也不读取电脑目录。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。详见[安全说明和自托管配置](SECURITY.md#github-sign-in)。
+
+**目录导航。** 图集和原本平铺的子图清单会按图 ID 中的目录自动分组。例如，`guide/setup` 和 `guide/faq` 都归到 `guide` 组。目录分组仅用于导航，在画布上沿用普通分支的瀑布流布局，主线向右，同级节点向下排列。
 
 主题默认跟随系统，可选雾白（浅色）、暮蓝（深色）或经典，也可导入和导出[自定义主题](THEMES.md)。同一浏览器中，同源的 GitHub 工作台和本地工作台共用主题偏好。
-
-浏览器直接向 GitHub 读取工程、提交 Issue 和评论。刷新页面或断开后需要重新连接。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。
-
-你的 Agent 需独立连接 GitHub。网页登录不会启动 Agent。[Agent 工具](AGENT-GUIDE.md#private-github-projects)按需运行，当前每个提案只改一个未锁定且没有待审提案的节点文字。已锁定的节点可以讨论。一次只审阅一个基准版本，main 更新后请重新发起。请阅读[安全说明和自托管配置](SECURITY.md#github-sign-in)。
 
 ## 从源码启动
 
@@ -56,7 +57,7 @@ npm run dev
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.3.1 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.1)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.4.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

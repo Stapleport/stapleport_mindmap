@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0
+
+- Edit GitHub maps directly. Change text, add nodes, notes and exceptions, link maps or files, archive nodes and undo edits. Open **暂存** to check changes across maps and send one Issue or discard the batch. Single-node messages still work.
+- The tab keeps unsent edits and the batch note in `sessionStorage`. To recover them, use the same GitHub account, tab, repository and commit. If your user ID is unavailable, edits stay in memory. The full project and token stay in memory. The browser blocks stale requests and never writes repository files.
+- The [agent CLI](AGENT-GUIDE.md#private-github-projects) handles `mindmap-batch/1` on a local `agent/issue-N` branch. Compare the published proposal in the workbench and review the whole batch in an Issue comment. The agent needs separate authorization and a manual start. The CLI never pushes or merges.
+- Directory groups follow the standard map layout. The main path runs right and siblings stack below. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
+- GitHub 工程支持直接改文字、新增节点、写备注和例外、关联图或文件、归档和撤销。点「暂存」核对多张图的改动，一次发一个 Issue，也可放弃整批改动。仍支持单节点留言。
+- 当前标签页的 `sessionStorage` 暂存未发送的改动和批次说明。在原标签页登录同一账号，打开同一仓库的同一提交即可恢复。无法获取用户 ID 时，改动只留在内存。完整工程和令牌只留在内存。主分支更新后会拦截过期请求。网页不直接写仓库文件。
+- [Agent 工具](AGENT-GUIDE.md#private-github-projects)支持处理 `mindmap-batch/1`，在本地 `agent/issue-N` 分支生成提案。发布后可在网页对照整批改动，通过 Issue 评论审阅。Agent 需单独授权并启动，工具不会自动推送或合并。
+- 目录分组沿用普通脑图的瀑布流布局，主线向右，同级节点向下排列。桌面客户端沿用 v2.1.0。
+
 ## 2.3.1
 
 - GitHub projects now use the workbench canvas, map navigation, links, search, zoom, pins and full screen. The theme follows your system by default. Both modes share light, dark, classic and custom theme preferences on the same origin.

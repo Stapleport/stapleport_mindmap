@@ -1,5 +1,7 @@
 import {item, type Board} from './src/core/board/desk-data.ts'
 import {keyOf, unpack, type Workspace} from './src/core/board/workspace.ts'
+import {applyBatch,type Batch} from './git-batch.ts'
+import {describe} from './git-stage.ts'
 
 type Snapshot = {sha:string, workspace:unknown}
 export type Request = {format:'mindmap-request/1',map:string,node:string,baseCommit:string,message:string}
@@ -29,8 +31,16 @@ export function parseRequest(body:string):Request|undefined {
   } catch { return }
 }
 
-export function compare(main:Project,proposal:Project,request:Request) {
+export function compare(main:Project,proposal:Project,request:Request|Batch) {
   if (main.sha!==request.baseCommit) throw Error('主分支已变化，请刷新后重新提议')
+  if (request.format==='mindmap-batch/1') {
+    const expected = JSON.stringify(applyBatch(main.data,request))
+    if (main.sha===proposal.sha || expected===JSON.stringify(main.data)) throw Error('整批修改没有变化')
+    if (expected!==JSON.stringify(proposal.data)) throw Error('提案与批量修改不一致，请在 GitHub 检查完整差异')
+    const rows = describe(main,request.edits)
+    const lines = (key:'before'|'after')=>rows.map((r,i)=>(i+1)+'. '+r[key]).join('\n')
+    return {before:lines('before'),after:lines('after'),baseCommit:main.sha,proposalCommit:proposal.sha}
+  }
   const {map,node} = request
   const current = main.boards.get(map), proposed = proposal.boards.get(map)
   const original = current && item(current,node)

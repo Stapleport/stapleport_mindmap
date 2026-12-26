@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { issueAgent } from '../issue-agent.mjs'
+import { batchBody } from '../git-batch.ts'
 
 const filename = 'project.workspace.json'
 const repo = 'Example/Private'
@@ -90,6 +91,7 @@ test('reject stale or malformed requests, duplicate keys and paths outside the s
   }
   issue.body = '{"node":"root",'+JSON.stringify(request).slice(1)
   assert.throws(() => call('inspect'),/ambiguous/)
+  issue.body = JSON.stringify(request)
   assert.throws(() => call('inspect','--text','injected'),/node issue-agent/)
   assert.throws(() => call('propose'),/node issue-agent/)
   assert.throws(() => call('inbox','--trusted','other'),/node issue-agent/)
@@ -214,4 +216,168 @@ test('review checks the published commit and author, ignores replay and keeps re
   assert.equal(reviewed.decision,'reject')
   assert.deepEqual(reviewed.reviews.map(r => r.id),[5,6,7,8])
   assert.equal(git('show-ref'),refs)
+})
+
+const rename = {op:'rename',map:'home',node:'target/1',text:replacement}
+function batchFixture(t,data=source,edits=[rename]) {
+  const setup = fixture(t,data,'.gitignore')
+  const {baseCommit,issue,responses} = setup
+  const batch = {format:'mindmap-batch/1',baseCommit,message:'Review $HOME @someone',edits}
+  issue.body = batchBody(batch)
+  function publish(proposalCommit) {
+    responses[root+'/git/ref/heads/'+branch] = {object:{sha:proposalCommit}}
+    responses[root+'/issues/7/comments?per_page=100&page=1'] = [
+      {id:73,user,issue_url:api+'/issues/7',body:JSON.stringify({
+        format:'mindmap-review/1',decision:'accept',baseCommit,proposalCommit,message:'Reviewed'
+      })}
+    ]
+  }
+  return {...setup,batch,publish}
+}
+
+test('inbox and inspect validate complete batches alongside legacy requests',t => {
+  const {call,batch,issue,request,responses,git} = batchFixture(t)
+  const refs = git('show-ref')
+  const list = responses[root+'/issues?state=open&creator=reader&per_page=100&page=1']
+  list.push({...issue,number:8,body:JSON.stringify(request)},
+    {...issue,number:9,body:batchBody({...batch,baseCommit:other})},
+    {...issue,number:10,body:batchBody({...batch,edits:[rename,{...rename,node:'locked'}]})},
+    {...issue,number:11,user:{...user,login:'Another'}},{...issue,number:12,pull_request:{}})
+  const detail = call('inspect')
+  assert.deepEqual(detail,{issue:7,author:user.login,request:batch})
+  const {requests} = call('inbox')
+  assert.deepEqual(requests.map(row => row.issue),[7,8])
+  assert.deepEqual(requests[0],detail)
+  assert.deepEqual(requests[1].request,request)
+  assert.equal(git('show-ref'),refs)
+})
+
+test('one batch commits ordered edits across maps, preserving metadata, formatting and the working clone',t => {
+  const input = structuredClone(project)
+  input.metadata = {source:'unrelated',counter:0}
+  input.maps.push({id:'other/map',revision:5,bindings:[],history:[{revision:4,action:'existing'}],
+    document:{format:'mindmap/1',root:{id:'root',label:'Second',children:[
+      {id:'old',label:'Old',children:[]},{id:'kept',label:'Keep',level:123,children:[]}
+    ]}}})
+  const format = data => JSON.stringify(data,null,'\t').replaceAll('\n','\r\n')
+    .replace('"counter": 0','"counter": 9007199254740993').replace('"level": 123','"level": 123.00')+'\r\n'
+  const second = {map:'other/map',node:'root'}
+  const edits = [rename,
+    {...second,op:'archive',node:'old'},
+    {...second,op:'add',id:'intro',text:'Introduction'},
+    {...second,op:'note',node:'intro',text:'Note "\\n"'},
+    {...second,op:'bind',node:'intro',file:'src/main.ts',symbol:'main'},
+    {map:'home',node:'target/1',op:'link',targetMap:'other/map',target:'intro',kind:'child'}
+  ]
+  const {git,call,file,baseCommit,batch,publish} = batchFixture(t,format(input),edits)
+  writeFileSync(file,'staged')
+  git('add',filename)
+  writeFileSync(file,'working')
+  const result = call('propose')
+  const expected = structuredClone(input)
+  expected.maps[0].document.root.children[0].label = replacement
+  const secondMap = expected.maps[1]
+  secondMap.document.root.children.shift()
+  secondMap.document.root.children.push({id:'intro',label:'Introduction',children:[],notes:['Note "\\n"']})
+  secondMap.bindings.push({node:'intro',file:'src/main.ts',symbol:'main',tests:[]})
+  expected.links.push({from:'home',node:'target/1',kind:'child',map:'other/map',target:'intro'})
+  assert.deepEqual(result,{issue:7,author:user.login,request:batch,branch,proposalCommit:git('rev-parse',branch).trim()})
+  assert.equal(git('show',branch+':'+filename),format(expected))
+  assert.equal(git('ls-tree',branch,'.gitignore'),git('ls-tree',baseCommit,'.gitignore'))
+  assert.equal(git('rev-parse',branch+'^').trim(),baseCommit)
+  assert.equal(git('branch','--show-current').trim(),'main')
+  assert.equal(git('show',':'+filename),'staged')
+  assert.equal(readFileSync(file,'utf8'),'working')
+  assert.doesNotMatch(git('show','-s','--format=%B',branch),/\$HOME|@someone/)
+  assert.throws(() => call('propose'),/already exists/)
+  publish(result.proposalCommit)
+  assert.equal(call('review').decision,'accept')
+})
+
+test('bad requests and any failed edit abort the whole batch without creating refs',t => {
+  const {git,call,issue,batch} = batchFixture(t)
+  const refs = git('show-ref')
+  assert.throws(() => call('propose','--text','override'),/node issue-agent/)
+  issue.body = JSON.stringify({...batch,baseCommit:other})
+  assert.throws(() => call('propose'),/Stale/)
+  issue.body = batchBody(batch).replace('"node":','"n\\u006fde":"locked","node":')
+  assert.throws(() => call('propose'),/ambiguous/)
+  issue.body = batchBody(batch).replace('"edits":','"edits":[],"edits":')
+  assert.throws(() => call('propose'),/ambiguous/)
+  for (const edit of [{...rename,path:'another.json'},{...rename,op:'run'},
+    {...rename,map:'missing'},{...rename,node:'pending'},{...rename,node:'locked'},{...rename,node:'child'},
+    {op:'bind',map:'home',node:'root',file:'../outside',symbol:'main'}]) {
+    issue.body = JSON.stringify({...batch,edits:[rename,edit]})
+    assert.throws(() => call('propose'))
+  }
+  issue.body = batchBody({...batch,edits:[rename,{...rename,text:'same'}]})
+  assert.throws(() => call('propose'),/no net changes/)
+  assert.equal(git('show-ref'),refs)
+})
+
+test('a changed or closed issue during proposal or review invalidates the result',t => {
+  const {args,get,call,git,issue,batch,publish} = batchFixture(t)
+  const race = (command,change) => {
+    let reads = 0
+    return issueAgent([command,...args,'--issue','7'],path => {
+      if (path === root+'/issues/7' && ++reads === 2) change()
+      return get(path)
+    })
+  }
+  const editBody = () => {issue.body = batchBody({...batch,message:'different'})}
+  assert.throws(() => race('propose',editBody),/Issue changed/)
+  assert.equal(git('branch','--list',branch),'')
+  issue.body = batchBody(batch)
+  publish(call('propose').proposalCommit)
+  assert.throws(() => race('review',editBody),/Issue changed/)
+  issue.body = batchBody(batch)
+  assert.throws(() => race('review',() => {issue.state = 'closed'}),/open issue/)
+})
+
+test('review rechecks both local refs after reading the published decision',t => {
+  const {args,get,call,git,baseCommit,publish} = batchFixture(t)
+  const {proposalCommit} = call('propose')
+  publish(proposalCommit)
+  for (const [ref,original,changed] of [['refs/heads/'+branch,proposalCommit,baseCommit],
+    ['refs/remotes/origin/main',baseCommit,proposalCommit]]) {
+    function racingGet(path) {
+      if (path.startsWith(root+'/issues/7/comments?')) git('update-ref',ref,changed)
+      return get(path)
+    }
+    assert.throws(() => issueAgent(['review',...args,'--issue','7'],racingGet),/changed during review/)
+    git('update-ref',ref,original)
+  }
+})
+
+test('review binds the exact batch body and file bytes, even for a single rename',t => {
+  const {call,git,issue,file,batch,request,baseCommit,publish} = batchFixture(t,JSON.stringify(project))
+  publish(call('propose').proposalCommit)
+  const data = git('show',branch+':'+filename)
+  assert.equal(data,JSON.stringify(JSON.parse(data)))
+  assert.equal(call('review').decision,'accept')
+  for (const body of [batchBody({...batch,message:'changed'}),JSON.stringify(batch,null,2),JSON.stringify(request)]) {
+    issue.body = body
+    assert.throws(() => call('review'),/Issue changed/)
+  }
+  issue.body = batchBody(batch)
+  const message = git('show','-s','--format=%B',branch).trimEnd()
+  for (const altered of [data+'\n',data.replace('"revision":4','"revision":5')]) {
+    writeFileSync(file,altered)
+    git('add',filename)
+    const commit = git('commit-tree',git('write-tree').trim(),'-p',baseCommit,'-m',message).trim()
+    git('update-ref','refs/heads/'+branch,commit)
+    publish(commit)
+    assert.throws(() => call('review'),/Unexpected proposal changes/)
+  }
+})
+
+test('legacy proposals made before body checks remain reviewable',t => {
+  const {git,issue,request,propose,publish,baseCommit,call} = batchFixture(t)
+  issue.body = JSON.stringify(request)
+  const {proposalCommit} = propose()
+  const tree = git('rev-parse',proposalCommit+'^{tree}').trim()
+  const legacy = git('commit-tree',tree,'-p',baseCommit,'-m','Update mind map label for issue #7').trim()
+  git('update-ref','refs/heads/'+branch,legacy)
+  publish(legacy)
+  assert.equal(call('review').decision,'accept')
 })

@@ -28,6 +28,19 @@ function nextPage(data) {
   return Response.json(data,{headers:{Link:'<https://other.invalid/stolen>; rel="next"'}})
 }
 
+test('标签页暂存使用经过核实的仓库编号与登录用户编号',async t=>{
+  const calls = mock(t,{...metadata,id:42},head(),{}, {id:77}, {id:'77'}, {id:0}, {...metadata,id:43})
+  const client = github(repo,token)
+  assert.equal(client.repositoryId,undefined)
+  await client.read()
+  assert.equal(client.repositoryId,42)
+  assert.equal(await client.viewer(),77)
+  assert.equal(calls[3].url,'https://api.github.com/user')
+  await assert.rejects(client.viewer(),/登录账号/)
+  await assert.rejects(client.viewer(),/登录账号/)
+  await assert.rejects(client.read(),/仓库身份/)
+})
+
 test('登录后分页查看获授权的安装和仓库，不跟随返回的地址或读取项目内容',async t=>{
   const first = {...installation,repositories_url:'https://other.invalid/stolen'}
   const calls = mock(t,

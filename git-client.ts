@@ -153,6 +153,15 @@ export function github(repo:string,token:string) {
   }
 
   return {
+    get repositoryId() {
+      return typeof repositoryId==='number' && Number.isSafeInteger(repositoryId) && repositoryId>0 ? repositoryId : undefined
+    },
+    async viewer() {
+      const {data} = await requester(api,token)('/user')
+      if (!record(data) || typeof data.id!=='number' || !Number.isSafeInteger(data.id) || data.id<1)
+        throw Error('无法核实登录账号')
+      return data.id
+    },
     async read(ref='main') {
       if (typeof ref!=='string' || ref!=='main' && !/^agent\/issue-[1-9]\d*$/.test(ref))
         throw Error('只允许读取 main 或 agent/issue-N 分支')

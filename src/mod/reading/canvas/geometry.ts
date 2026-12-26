@@ -99,10 +99,17 @@ export function geometry(o: Options) {
 
 export type Grid = ReturnType<typeof geometry>
 
-// All readers supply visibility and measurement only. One flow determines
-// the positions, including the shared slots of a comparison.
 export function arrangeColumns(o: Options, visibility: Visibility, grid = geometry(o)) {
   return flow(grid, o, visibility)
+}
+
+export function translate(boxes: Box[], dx: number, dy: number) {
+  for (const b of boxes) {
+    b.x += dx
+    b.y += dy
+    if (b.rail !== undefined) b.rail += dx
+    if (b.group) { b.group.left += dx; b.group.top += dy }
+  }
 }
 
 export function levelLayout(o: Options, root: Topic, level: number) {
@@ -111,17 +118,9 @@ export function levelLayout(o: Options, root: Topic, level: number) {
   const boxes = arrangeColumns(o, {
     root, anchor, bounded: false, children: n => open(n) ? n.children : []
   })
-  // Panning a fully expanded tree is independent of node placement.
   const selected = boxes.find(b => b.node === o.focus)
   if (selected && o.focus !== root) {
-    const dx = o.width / 2 - selected.x
-    const dy = Math.min(0, o.height / 2 - selected.y)
-    for (const b of boxes) {
-      b.x += dx
-      b.y += dy
-      if (b.rail !== undefined) b.rail += dx
-      if (b.group) { b.group.left += dx; b.group.top += dy }
-    }
+    translate(boxes, o.width / 2 - selected.x, Math.min(0, o.height / 2 - selected.y))
   }
   return boxes
 }

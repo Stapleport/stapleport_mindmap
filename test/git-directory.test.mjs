@@ -43,6 +43,21 @@ test('无目录前缀时直接展示子图，无目录层',()=>{
   assert.deepEqual(display.items.map(n=>n.parent),[undefined,'r','r'])
 })
 
+test('完整图集新增普通节点或备注分支时保留分类，额外分支保持真实父子关系',()=>{
+  const {board,boards} = example(['a/north','b/south'])
+  board.items.push({id:'task',label:'Task',parent:'r'},{id:'extra',label:'Extra',parent:'n0'})
+  board.items[1].links.push({map:'b/south',target:'r',kind:'reference'})
+  const {display,folders} = catalogView(board,boards)
+  const book = readerMap(display)
+  assert.equal(folders.size,2)
+  assert.equal(book.index.get('n0').parent.name,'a')
+  assert.equal(book.index.get('extra').parent.id,'n0')
+  assert.equal(book.index.get('task').parent.id,'r')
+  assert.equal(book.entries.length,board.items.length+2)
+  boards.set('c/extra',{})
+  assert.equal(catalogView(board,boards),undefined)
+})
+
 test('保留自建层级、引用、无链接和多目标节点的原结构',()=>{
   for (const change of [
     n=>n.parent='n0', n=>n.links[0].kind='reference', n=>delete n.links,

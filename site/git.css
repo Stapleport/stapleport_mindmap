@@ -68,3 +68,13 @@
   #landing img { width:22px; height:22px }
   #reader #openMap { max-width:7em }
 }
+#reader #session { flex:none }
+#reader #stageList { font-weight:650; padding-inline:9px; white-space:nowrap }
+#content .stage-rows { max-height:33dvh; min-height:64px; overflow:auto; margin:0; padding:0 0 0 25px }
+#content .stage-rows li { padding:6px 10px 6px 0; border-bottom:1px solid var(--line) }
+#content .stage-rows p { white-space:pre-wrap; margin:0; font-size:14px }
+#content:has(#stageSave) select { appearance:auto }
+#reader #send:disabled,#content #stageSend:disabled { opacity:.5; cursor:default }
+@media(max-width:400px) {
+  #reader #session button { font-size:11px; padding-inline:4px }
+}

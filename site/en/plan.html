@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Developer guide for mind maps, CLI and MCP | Stapleport Mindmap</title>
-  <meta name="description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta name="description" content="Link requirements to files, back up a project and use the CLI or MCP with Node.js 24. Propose edits across maps in one GitHub Issue and review the batch.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://mindmap.stapleport.com/en/plan.html">
   <link rel="alternate" hreflang="zh-CN" href="https://mindmap.stapleport.com/plan.html">
@@ -14,14 +14,14 @@
   <meta property="og:site_name" content="Stapleport Mindmap">
   <meta property="og:url" content="https://mindmap.stapleport.com/en/plan.html">
   <meta property="og:title" content="Developer guide for mind maps, CLI and MCP | Stapleport Mindmap">
-  <meta property="og:description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta property="og:description" content="Link requirements to files, back up a project and use the CLI or MCP with Node.js 24. Propose edits across maps in one GitHub Issue and review the batch.">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:image" content="https://mindmap.stapleport.com/workbench.png">
   <meta property="og:image:alt" content="Stapleport Mindmap example project with a file tree, business logic, project map and review panel in Chinese">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Developer guide for mind maps, CLI and MCP | Stapleport Mindmap">
-  <meta name="twitter:description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta name="twitter:description" content="Link requirements to files, back up a project and use the CLI or MCP with Node.js 24. Propose edits across maps in one GitHub Issue and review the batch.">
   <meta name="twitter:image" content="https://mindmap.stapleport.com/workbench.png">
   <meta name="twitter:image:alt" content="Stapleport Mindmap example project with a file tree, business logic, project map and review panel in Chinese">
   <link rel="icon" type="image/png" href="/logo.png">
@@ -32,7 +32,7 @@
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "name": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
-  "description": "Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.",
+  "description": "Link requirements to files, back up a project and use the CLI or MCP with Node.js 24. Propose edits across maps in one GitHub Issue and review the batch.",
   "url": "https://mindmap.stapleport.com/en/plan.html",
   "inLanguage": "en",
   "image": "https://mindmap.stapleport.com/workbench.png",
@@ -44,7 +44,7 @@
   "headline": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
   "about": {
     "@type": "SoftwareApplication",
-    "softwareVersion": "2.3.1",
+    "softwareVersion": "2.4.0",
     "name": "Stapleport Mindmap",
     "url": "https://mindmap.stapleport.com/en/"
   }
@@ -63,7 +63,7 @@
   </header>
   <main class="manual">
     <article>
-      <div class="kicker">DEVELOPER GUIDE / v2.3.1</div>
+      <div class="kicker">DEVELOPER GUIDE / v2.4.0</div>
       <h1 id="guide">A developer’s guide to Stapleport Mindmap</h1>
       <p class="lead">Link a requirement to its implementation and tests, then review a proposed edit. The workbench uses Simplified Chinese.</p>
       <h2 id="project">Create a project and save a copy</h2>
@@ -84,14 +84,18 @@ node workspace.mjs project.workspace.json map.resolve '{"q":"Save draft"}'</code
 /path/to/project.workspace.json
 mcp</code></pre>
       <p>Only share an authorized project copy. Ask the agent to locate a node with <code>map_resolve</code> and follow <code>SKILL.md</code> to create a separate <code>*.review.json</code> file. In the original project, select 工程工作区 → 接收 AI 结果. Verify the node, original text and base revision before accepting or rejecting the edit.</p>
-      <h2 id="github">Review a private project with GitHub Issues</h2>
-      <p>Put <code>project.workspace.json</code> at the root of main in a dedicated private repository with Issues enabled. Sign in with GitHub in the <a href="/git.html">viewer</a>. Install the app using “Only select repositories” for the data repository. It requests Contents read and Issues write. Refresh the list to open the project.</p>
-      <p>Use the workbench to switch maps, follow links, search, zoom, pin nodes or enter full screen. The theme follows your system by default. Choose light, dark or classic, or import and export custom themes. The repository path index does not read local folders or grant project server access.</p>
-      <p>The workbench automatically groups maps by directory in the map list and in flat lists of submaps. Look under <code>guide</code> for <code>guide/setup</code> and <code>guide/faq</code>, for example. Groups are for navigation only. Issues still reference the selected map and node.</p>
-      <p>Select a node and choose 改文字 to draft an Issue. Adding a child, linking a map or file, and adding a note also prepare drafts. Review and send the request so your separately connected <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.3.1/AGENT-GUIDE.md#private-github-projects">agent</a> can read it. The workbench leaves the package unchanged. If the agent proposes a label, accept or reject it in a comment.</p>
+      <h2 id="github">Propose edits across maps in one GitHub Issue</h2>
+      <p>Put <code>project.workspace.json</code> at the root of <code>main</code> in a dedicated private repository with Issues enabled. Sign in to the <a href="/git.html">GitHub workbench</a>. Install the app using “Only select repositories” and select just the map repository. The app requests Contents read and Issues write. Refresh the list and open the project.</p>
+      <p>The map list and flat submap lists group maps by directory. Look under <code>guide</code> for <code>guide/setup</code> and <code>guide/faq</code>. Groups are for navigation only. They use the same layout as other branches, with the main path running right and siblings stacked below.</p>
+      <ol>
+        <li>Select a node on one map and choose 改文字 (Edit text). Switch to a second map and add an exception. You can also add nodes and notes, link maps or files, archive nodes and undo edits.</li>
+        <li>Open 暂存 (Staged changes). Check both maps, add an optional note and send one Issue. You can discard the batch or send a message about a single node. The workbench blocks stale requests if <code>main</code> changes.</li>
+        <li>Authorize and run your <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.0/AGENT-GUIDE.md#private-github-projects">agent</a> separately. Compare the published proposal in the workbench and accept, reject or discuss the batch in an Issue comment. The tool never pushes or merges automatically.</li>
+      </ol>
+      <p>The browser never writes repository files or reads local folders. The token and full project stay in memory. The tab’s <code>sessionStorage</code> holds unsent edits and the batch note. After a reload, sign in to the same account in that tab and reopen the same repository at the same commit. If the GitHub user ID or session storage is unavailable, new edits stay in memory and a reload loses them.</p>
       <h2 id="ssh">Open a remote project from the desktop</h2>
-      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.1">v2.3.1 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
-      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.3.1/README.md#use-a-project-directory">import and backup instructions</a>.</p>
+      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.0">v2.4.0 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
+      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.0/README.md#use-a-project-directory">import and backup instructions</a>.</p>
       <h2 id="explore">Explore a draft conflict in an example map</h2>
       <p>Choose 示例工程 (Example project) in the top bar to explore nine built-in maps or revisit your previous edits to them. The links below open specific examples directly.</p>
       <p>Two windows are editing a draft. When one saves, the other has a stale revision. <a href="/desk.html?board=small">Open the example</a>, select 双窗冲突 (two-window conflict) at the bottom and click the verdict to find the rule that changed it.</p>

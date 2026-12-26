@@ -1,59 +1,38 @@
-import { geometry, type Box, type Options } from './geometry.ts'
+import { focusLayout } from './focus.ts'
+import { geometry, levelLayout, translate, type Options } from './geometry.ts'
 import type { Topic } from '../tree.ts'
 
-type Branch = { box: Box, children: Branch[], height: number, childrenHeight: number }
 type CatalogOptions = Options & { mode: 'dynamic' | 'level', level: number, zoom: number, fit: boolean }
 
-// The catalog is a root, optional folders and map links. Measure against the
-// physical viewport so a manual zoom scales the same columns without reflow.
 export function catalogLayout(o: CatalogOptions, root: Topic) {
-  const grid = geometry(o)
-  const link = Math.max(30, grid.link)
-  const columns = root.children.some(node => node.children.length) ? 3 : 2
-  const available = o.width - 2 * grid.margin
-  const maxWidth = Math.max(132, Math.min(248, Math.floor((available / .8 - (columns - 1) * link) / columns)))
-  let width = Math.min(148, maxWidth), lastColumn = 0
+  const scale = Math.max(.75, Math.min(1, o.width / 375, o.height / 240))
+  const space = { ...o, width: Math.max(320, o.width / scale), height: o.height / scale }
+  const boxes = o.mode === 'dynamic' ? focusLayout(space) : levelLayout(space, root, o.level)
   const expanded = new Set<string>()
-
-  function measure(node: Topic): Branch {
-    const box = grid.box(node, undefined, undefined, maxWidth)
-    width = Math.max(width, box.w, Math.min(maxWidth, grid.naturalWidth(node, 16)))
-    lastColumn = Math.max(lastColumn, node.depth)
-    const open = !o.folded.has(node.id) && (o.mode === 'dynamic' || node.depth + 1 < o.level || o.expanded.has(node.id))
-    if (open && node.children.length) expanded.add(node.id)
-    const children = open ? node.children.map(measure) : []
-    const childrenHeight = children.reduce((sum, child, i) => sum + child.height + (i ? grid.gap : 0), 0)
-    return { box, children, childrenHeight, height: Math.max(box.h, childrenHeight) }
-  }
-
-  function place(branch: Branch, top: number, parent?: Box) {
-    const { box, children, height, childrenHeight } = branch
-    grid.put(box, box.node.depth, top + height / 2, parent)
-    box.w = width
-    box.x = width / 2 + box.col * (width + link)
-    let cursor = top + (height - childrenHeight) / 2
-    for (const child of children) {
-      place(child, cursor, box)
-      cursor += child.height + grid.gap
+  const visible = new Set(boxes.filter(b => !b.hidden).map(b => b.key))
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+  for (const b of boxes) {
+    left = Math.min(left, b.x - b.w / 2)
+    top = Math.min(top, b.y - b.h / 2)
+    right = Math.max(right, b.x + b.w / 2)
+    bottom = Math.max(bottom, b.y + b.h / 2)
+    if (b.group) {
+      left = Math.min(left, b.group.left)
+      top = Math.min(top, b.group.top)
+      right = Math.max(right, b.group.left + b.group.w)
+      bottom = Math.max(bottom, b.group.top + b.group.h)
     }
+    if (!b.hidden && b.node.children.length && b.node.children.every(c => visible.has(c.id))) expanded.add(b.key)
   }
-
-  const tree = measure(root)
-  place(tree, 0)
-  const contentWidth = width + lastColumn * (width + link)
-  const heightFit = (o.height - 2 * grid.margin) / tree.height
-  // Let tall catalogs pan vertically instead of shrinking labels to fit every row.
-  const zoom = o.fit ? Math.max(.65, Math.min(1, available / contentWidth, Math.max(.75, heightFit))) : o.zoom
-  const focus = grid.boxes.find(b => b.node === o.focus) ?? tree.box
-  function offset(viewport: number, size: number, anchor: number) {
-    if (size <= viewport) return (viewport - size) / 2
-    return Math.min(grid.margin, Math.max(viewport - grid.margin - size, viewport / 2 - anchor))
-  }
-  const dx = offset(o.width / zoom, contentWidth, focus.x)
-  const dy = offset(o.height / zoom, tree.height, focus.y)
-  for (const box of grid.boxes) {
-    box.x += dx
-    box.y += dy
-  }
-  return { boxes: grid.boxes, zoom, expanded }
+  const { margin } = geometry(space)
+  const widthFit = o.width / (right - left + 2 * margin)
+  const heightFit = o.height / (bottom - top + 2 * margin)
+  const zoom = o.fit ? Math.max(.65, Math.min(1, widthFit, Math.max(.75, heightFit))) : o.zoom
+  const focus = boxes.find(b => b.node === o.focus && !b.hidden) ?? boxes[0]!
+  const width = o.width / zoom, height = o.height / zoom
+  const dx = right - left + 2 * margin <= width ? (width - right - left) / 2
+    : Math.min(margin - left, Math.max(width - margin - right, width / 2 - focus.x))
+  const dy = Math.min(margin - top, Math.max(height - margin - bottom, height / 2 - focus.y))
+  translate(boxes, dx, dy)
+  return { boxes, zoom, expanded }
 }

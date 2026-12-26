@@ -70,6 +70,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   const future: State[] = []
   let pins = new Set<string>(camera.pins)
   let boxes: Box[] = []
+  let openBranches = state.expanded
   let offset: [number, number] = [0, 0]
   let size = ''
   let frame = 0
@@ -78,7 +79,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   const hit = () => !demo ? undefined : book.index.get(scene()[2])
 
   function render(animate = false) {
-    paint(boxes, { ...state, x: state.x + offset[0], y: state.y + offset[1] }, current(), hit(), pins, animate)
+    paint(boxes, { ...state, expanded: openBranches, x: state.x + offset[0], y: state.y + offset[1] }, current(), hit(), pins, animate)
     if (!demo) for (const frame of canvas.querySelectorAll<HTMLElement>('.topic:not(.more)')) {
       const n = item(cached,frame.dataset.key!)
       const preview=previews.get(frame.dataset.key!)
@@ -108,11 +109,12 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
     const related = book.index.get(current().links?.[0]?.id ?? '')
     const opts = { ...state, focus: current(), hit: hit(), related, measure, width: w / state.zoom, height: h / state.zoom }
     offset = [(width - w) / 2, (height - h) / 2]
+    openBranches = state.expanded
     if (catalog) {
       const view = catalogLayout({ ...opts, width: w, height: h }, book.root)
       boxes = view.boxes
       state.zoom = view.zoom
-      if (state.mode === 'dynamic') state.expanded = view.expanded
+      if (state.mode === 'dynamic') openBranches = view.expanded
       zoomControls()
     } else boxes = state.mode === 'dynamic' ? focusLayout(opts) : levelLayout(opts, book.root, state.level)
     render(animate)
@@ -169,6 +171,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
 
   function zoomControls() {
     btn('zoom').textContent = Math.round(state.zoom * 100) + '%'
+    btn('zoom').title = catalog ? '恢复自动缩放' : '恢复 100%'
     btn('in').disabled = state.zoom >= maxZoom()
     btn('out').disabled = state.zoom <= minZoom()
   }
@@ -271,7 +274,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
 
   function toggle(t: Topic, force = false) {
     if (work?.blocked?.() || book.index.get(t.id) !== t) return
-    const collapse = !force && (state.expanded.has(t.id) || (state.mode === 'level' && t.depth + 1 < state.level && !state.folded.has(t.id)))
+    const collapse = !force && (openBranches.has(t.id) || (state.mode === 'level' && t.depth + 1 < state.level && !state.folded.has(t.id)))
     remember()
     state.expanded.delete(t.id)
     state.folded.delete(t.id)
@@ -398,7 +401,6 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   return {render:()=>refresh(false),locate:()=>refresh(true)}
 }
 
-// A separate camera and DOM keep inspection out of the saved map history.
 export function comparisonCanvas(board: Board, draft: Board, target: string) {
   const before = readerMap(board).index, after = readerMap(draft).index
   const union = after.has(target) ? after : before

@@ -39,12 +39,17 @@ export function mapGroups(boards:Map<string,Board>,home:string) {
 }
 
 export type Folder = {name:string, entries:Item[]}
-export function catalogView(board:Board) {
-  const top = root(board), entries = board.items.slice(1)
-  // A flat table of links can be grouped safely. Keep authored hierarchies,
-  // cross-references, ordinary branches and ambiguous links exactly as given.
-  if (!entries.length || !entries.every(n=>n.parent===top.id && n.links?.length===1 && n.links[0]!.kind==='child'))
-    return
+export function catalogView(board:Board,workspace?:Map<string,Board>) {
+  const top = root(board), children = board.items.slice(1)
+  const entries = children.filter(n=>n.parent===top.id && n.links?.[0]?.kind==='child'
+    && n.links.slice(1).every(l=>l.kind==='reference'))
+  if (!entries.length) return
+  if (entries.length!==children.length || entries.some(n=>n.links!.length>1)) {
+    if (!workspace || board.space?.root!==keyOf(board)) return
+    const targets = new Set(entries.map(n=>n.links![0]!.map))
+    if (targets.size!==entries.length || targets.size!==workspace.size-1
+      || [...workspace.keys()].some(k=>k!==keyOf(board) && !targets.has(k))) return
+  }
   const folders = new Map<string,Folder>()
   const grouped = entries.some(n=>directory(n.links![0]!.map))
   const duplicates = repeated(entries.map(n=>n.label))
@@ -65,5 +70,7 @@ export function catalogView(board:Board) {
   for (const [id,folder] of folders) {
     items.push({id,parent:top.id,label:folder.name},...folder.entries)
   }
+  const groupedIds = new Set(entries.map(n=>n.id))
+  items.push(...children.filter(n=>!groupedIds.has(n.id)))
   return {display:{...board,items},folders}
 }

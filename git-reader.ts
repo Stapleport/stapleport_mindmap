@@ -3,6 +3,9 @@ import {mountTheme} from './src/shared/ui/theme.ts'
 import {panelControls} from './src/app/workbench.ts'
 import {github,repositories} from './git-client.ts'
 import {catalogView,mapGroups} from './git-directory.ts'
+import {applyBatch,batchBody,parseBatch,type Batch,type Edit} from './git-batch.ts'
+import {makeBatch,stash} from './git-stage.ts'
+import {editNode,reviewEdits,tools,type Tool} from './git-editor.ts'
 import {navigation} from './git-navigation.ts'
 import {finishSignIn,signIn} from './git-login.ts'
 import {compare,parseRequest,project,requestFor,review,type Decision,type Project,type Request} from './git-review.ts'
@@ -10,7 +13,7 @@ import {item,root,pathOf,type Board,type Item} from './src/core/board/desk-data.
 import {keyOf,projectContext,edges,rollup} from './src/core/board/workspace.ts'
 import {el,initIcons} from './src/shared/ui/ui.ts'
 import {action,caption,hint,text} from './src/shared/ui/controls.ts'
-import {modal,open,download,notice} from './src/shared/ui/dialog.ts'
+import {modal,open,download,notice,fail} from './src/shared/ui/dialog.ts'
 import {graph} from './src/mod/reading/desk-map.ts'
 import {studio} from './src/mod/engineering/studio.ts'
 import {workspaceNavigation} from './src/mod/delivery/workspace-panel.ts'
@@ -26,19 +29,19 @@ const message = el<HTMLTextAreaElement>('#message'), feedback = el<HTMLTextAreaE
 const reader = el('#reader'), detail = el('#detail'), status = el('#status')
 const requests = el('#requests'), reviewBox = el('#review')
 const state:State = {selected:'',tab:'review',mode:'独立',pane:'full',surface:'studio',view:defaultView()}
-let api:ReturnType<typeof github>, main:Project, board:Board, node:Item, all:Board[]
+let api:ReturnType<typeof github>, main:Project, working:Project, board:Board, node:Item, all:Board[]
 let catalog:ReturnType<typeof catalogView>, navigate:ReturnType<typeof navigation>, map:ReturnType<typeof graph>
 const display = ()=>catalog?.display ?? board
 const currentFolder = ()=>catalog?.folders.get(node.id)
-const metadata = ()=>main.data.maps.find(m=>m.id===keyOf(board))!
+const metadata = ()=>working.data.maps.find(m=>m.id===keyOf(board))!
 let issues:Awaited<ReturnType<typeof api.issues>> = []
-let candidate:{number:number,request:Request,diff:ReturnType<typeof compare>}|undefined
+let candidate:{number:number,request:Request|Batch,diff:ReturnType<typeof compare>}|undefined
 let busy = false
 let showBindings = false
 let granted:string[] = [], loginToken = '', repository = ''
 const draft = new Map<string,string>()
 const draftKey = ()=>JSON.stringify([main.sha,keyOf(board),node.id])
-message.oninput = ()=>draft.set(draftKey(),message.value)
+message.oninput = ()=>changes?describeBatch(message.value):draft.set(draftKey(),message.value)
 
 function paragraph(text:string) {
   const p = document.createElement('p')
@@ -73,36 +76,129 @@ function pane() {
   el('#drawer').setAttribute('aria-expanded',String(state.pane!=='graph'))
   document.documentElement.style.setProperty('--panel',state.view.panel?state.view.panel+'px':'clamp(302px,20vw,365px)')
 }
-function draftAction(instruction:string) {
-  if (currentFolder()) return
-  state.pane = 'full'
-  pane()
-  tab('review')
-  const next = message.value ? message.value+'\n'+instruction : instruction
-  if (next.length>message.maxLength) return notice('请先精简当前留言，再添加请求。')
-  draft.set(draftKey(),message.value=next)
-  message.focus()
-  message.setSelectionRange(next.length,next.length)
-  message.scrollIntoView({block:'nearest'})
+let storage:ReturnType<typeof stash>
+let changes:Batch|undefined, description = '', volatile = false, warning = ''
+const count = ()=>changes?.edits.length ?? 0
+const stageList = el<HTMLButtonElement>('#stageList')
+function store() {
+  if (!changes) return
+  const batch = makeBatch(changes.baseCommit,changes.edits,description)
+  volatile = !storage.save(batch)
+  if (volatile) {
+    storage.save()
+    notice('暂存仅保留在内存中，刷新或关闭前请发送或导出修改。')
+  }
+  stageList.textContent = (volatile?'内存暂存 ':'暂存 ')+count()
 }
-const tasks = [
-  ['child','请在此节点下新增子节点，内容为'],
-  ['edit','请将此节点文字改为'],
-  ['attachMap','请为此节点关联以下脑图或文件'],
-  ['archive','请核对并归档当前分支。'],
-  ['annotate','请为此节点记录备注'],
-  ['exception','请为此节点补充例外情况']
-] as const
+function describeBatch(value:string) {
+  if (!changes) return
+  try {
+    batchBody(makeBatch(changes.baseCommit,changes.edits,value))
+  } catch (e) {
+    message.value = description
+    const input = document.querySelector<HTMLTextAreaElement>('#stageMessage')
+    if (input) input.value = description
+    return fail(e)
+  }
+  description = value
+  message.value = value
+  store()
+}
+function show(project:Project,key?:string,id?:string) {
+  working = project
+  all = [...working.boards.values()]
+  navigate = navigation(working,()=>board,select)
+  const target = working.boards.get(key ?? '') ?? working.boards.get(working.data.root)!
+  select(target,id)
+}
+function preview(batch:Batch) {
+  return project({sha:main.sha,workspace:applyBatch(main.data,batch)})
+}
+function stage(edit:Edit) {
+  if (busy || warning) return
+  const batch = makeBatch(main.sha,[...changes?.edits??[],edit],description)
+  const next = preview(batch)
+  const id = edit.op==='add'?edit.id:edit.op==='archive'?item(board,edit.node)?.parent:edit.node
+  changes = batch
+  store()
+  show(next,edit.map,id)
+  notify((volatile?'仅内存暂存':'当前标签页已暂存')+' · '+count()+' 项，核对后统一发 Issue')
+}
+function clearChanges(key=keyOf(board),id=node.id) {
+  storage.save()
+  changes = undefined
+  description = warning = ''
+  volatile = false
+  show(main,key,id)
+}
+function undo() {
+  if (busy || warning || !changes) return
+  const last = changes.edits.at(-1)!
+  if (count()===1) clearChanges(last.map,last.node)
+  else {
+    const batch = makeBatch(main.sha,changes.edits.slice(0,-1),description)
+    const next = preview(batch)
+    changes = batch
+    store()
+    show(next,last.map,last.node)
+  }
+  notify('已撤销上一项 · 暂存 '+count()+' 项')
+}
+function startEdit(tool:Tool,file?:string) {
+  if (busy || currentFolder() || warning) return
+  const edit = ()=>editNode(working,board,node.id,tool,stage,file)
+  if (changes) edit()
+  else run(async()=>{
+    await storage.identify()
+    notify('编辑只在当前标签页暂存')
+    edit()
+  })
+}
+function checklist() {
+  if (busy || !changes) return
+  const problem = warning || (JSON.stringify(working.data)===JSON.stringify(main.data)?'整批没有实际变化，请撤销或放弃。':'')
+  reviewEdits(repository,main,changes,description,problem,{
+    change:describeBatch,undo,discard:()=>{
+      clearChanges()
+      notify('已放弃暂存 · 当前为主分支')
+    },
+    send:body=>{
+      if (busy || problem) return
+      run(async()=>{
+        const button = el<HTMLButtonElement>('#stageSend')
+        button.disabled = true
+        modal.inert = true
+        try {
+          const current = await api.read()
+          if (current.sha!==main.sha) {
+            await refresh(api,repository,project(current))
+            throw Error(warning || '主分支已变化，请重新核对。')
+          }
+          const existing = (await api.issues()).find(i=>i.body===body && i.state==='open')
+          const number = existing?.number ?? await api.issue('[Mindmap] 批量修改 · '+count()+' 项',body)
+          clearChanges()
+          await loadIssues((existing?'已有相同的':'已发起')+' Issue #'+number+' · 等待 Agent 处理')
+        } catch (e) {
+          button.disabled = !!warning
+          fail(e)
+          throw e
+        } finally { modal.inert = false }
+      })
+    }
+  })
+}
+stageList.onclick = checklist
+el('#undo').onclick = undo
 function bindDesk() {
   document.body.classList.add('studio')
-  state.view.collapsed = innerHeight<920 && !main.data.maps.some(m=>m.bindings?.length)
-  if (innerWidth<=760 && catalogView(main.boards.get(main.data.root)!)) state.pane = 'graph'
+  state.view.collapsed = innerHeight<920 && !working.data.maps.some(m=>m.bindings?.length)
+  if (innerWidth<=760 && catalogView(working.boards.get(working.data.root)!,working.boards)) state.pane = 'graph'
   el('#reader header').insertBefore(el('#themeButton'),el('#help'))
   el('#reader nav').append(el('#session'))
   el('#detail').append(el('#reviewTab'),el('#historyTab'))
   el('#queue').append(status)
   for (const id of ['#projectTrees','#treeSwitch','#relations']) el(id).hidden = false
-  el('#workbenchMode').textContent = 'GitHub · 工程包只读'
+  el('#workbenchMode').textContent = 'GitHub · 本地编辑'
   el('#projectMenu').textContent = '切换仓库'
   el('#projectMenu').onclick = ()=>open('当前仓库',text(repository),hint('断开后需重新连接，未发送的草稿会清空。'),
     action('断开并切换仓库',()=>el('#disconnect').click(),'primary'))
@@ -110,18 +206,18 @@ function bindDesk() {
   el('#undo').hidden = true
   el('#guide article').replaceChildren(
     text('点左侧图集切图，或从「架构与业务」定位节点。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
-    text('GitHub 工程包只读。新增、修改和关联操作准备一条留言，点「发起 Issue」才会发送。Agent 提交后，点刷新读取最新版本。导出会下载当前主分支的完整工程包。'),
+    text('选中节点后可直接编辑。点顶部「暂存」核对所有图的修改，统一发一条 Issue。也能单独给节点留言。Agent 合入后点刷新。工作台「导出」下载主分支，暂存清单可单独导出。'),
     el('#guide dl'))
   el('[data-tab=review]').textContent='确认'
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.onclick = ()=>tab(b.dataset.tab!)
   el('#share').onclick = ()=>download('project.workspace.json',main.data)
   el('#share').title = '导出当前主分支的工程包'
   el('#summaryBtn').onclick = ()=>{
-    const summary = rollup(all,edges(all),main.data.root,main.data)
-    const {labels} = mapGroups(main.boards,main.data.root)
+    const summary = rollup(all,edges(all),working.data.root,working.data)
+    const {labels} = mapGroups(working.boards,working.data.root)
     open('回看结果',text(summary.maps+' 张图 · '+summary.nodes+' 个节点 · 待审 '+summary.pending),
       ...all.map(b=>action(labels.get(keyOf(b))+' · '+b.items.length+' 节点',()=>select(b),'card')),
-      action('导出工程包',()=>el('#share').click(),'primary'))
+      action('导出主分支工程包',()=>el('#share').click(),'primary'))
   }
   panelControls(state,pane,()=>{})
   pane()
@@ -130,11 +226,13 @@ function pick(id:string,file?:string) { select(board,id,file) }
 function visit(id:string,target?:string,file?:string) { select(all.find(b=>b.id===id)!,target,file) }
 function select(target:Board,id?:string,file?:string) {
   modal.close()
-  if (target!==board) {
-    board = target
-    catalog = catalogView(board)
+  if (!board || keyOf(target)!==keyOf(board)) {
     const {panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing} = state.view
     state.view = {...defaultView(),panel,sourceWidth,logicWidth,relationHeight,collapsed,spacing}
+  }
+  if (board!==target) {
+    board = target
+    catalog = catalogView(board,working.boards)
   }
   const shown = display()
   node = id && item(shown,id) || root(shown)
@@ -144,10 +242,10 @@ function select(target:Board,id?:string,file?:string) {
   const path = pathOf(shown,node)
   el('#library span').textContent = root(board).label
   el('#library').title = '切换脑图 · '+keyOf(board)
-  const bindings = main.data.maps.some(m=>m.bindings?.length)
+  const bindings = working.data.maps.some(m=>m.bindings?.length)
   const paths = bindings && showBindings
   studio({board:shown,n:node,pick},state,path,projectContext(all,shown),{},{
-    visit,pick,catalog:paths?undefined:navigate,save:()=>{},note:()=>draftAction(tasks[4][1]),exception:()=>draftAction(tasks[5][1])
+    visit,pick,catalog:paths?undefined:navigate,save:()=>{},note:()=>startEdit('annotate'),exception:()=>startEdit('exception')
   })
   if (bindings) el('#logicTree input').after(action(paths?'查看工程图集':'查看关联路径',()=>{
     showBindings = !paths
@@ -160,27 +258,36 @@ function select(target:Board,id?:string,file?:string) {
     el('#treeSwitch button').click()
   },'tree-tool'))
   el('#conversation').hidden = !!folder
-  message.value = folder ? '' : draft.get(draftKey()) ?? ''
+  stageList.hidden = !changes
+  stageList.textContent = (volatile?'内存暂存 ':'暂存 ')+count()
+  el('#undo').hidden = !changes || !!warning
+  el('#conversation label').textContent = changes?'整批修改说明':'给 Agent 留言'
+  message.placeholder = changes?'给 Agent 的说明（可选）':'你想讨论或调整这个节点的什么内容？'
+  message.value = changes ? description : folder ? '' : draft.get(draftKey()) ?? ''
+  message.disabled = !!warning
+  el('#send').textContent = changes?'核对暂存 · '+count()+' 项':'发起 Issue'
+  el('#sendHelp').textContent = warning || (changes?'核对所有图的暂存修改，统一发一条 Issue，由你的 Agent 提交。':'将图和节点编号、主分支版本及留言发到当前私库。由你接入的 Agent 读取和处理。')
   const meta = metadata()
   const pending = meta.pending?.includes(node.id)
-  el('#kind').textContent = folder?'图集目录':node.locked?'锁定 · 仅讨论':pending?'待审 · 仅讨论':'只读'
+  el('#kind').textContent = folder?'图集目录':node.locked?'锁定 · 仅讨论':pending?'待审 · 仅讨论':changes?'暂存预览':'可编辑'
   el('#title').textContent = node.label
-  el('#saved').textContent = 'GitHub · 第 '+board.revision+' 版'
+  el('#saved').textContent = changes?'GitHub · 暂存 '+count()+' 项':'GitHub · 第 '+board.revision+' 版'
+  el('#saved').title = '仓库内容只读，修改由 Agent 提交'
   const details = el('#details')
   details.replaceChildren()
-  workspaceNavigation(shown,node,all,true,(b,id)=>select(main.boards.get(keyOf(b))!,id),details,main.data)
+  workspaceNavigation(shown,node,all,true,(b,id)=>select(working.boards.get(keyOf(b))!,id),details,working.data)
   if (catalog && node===root(shown) && catalog.folders.size) {
-    const stats = rollup(all,edges(all),keyOf(board),main.data)
+    const stats = rollup(all,edges(all),keyOf(board),working.data)
     details.append(caption('分支进展 · '+stats.maps+' 图 · 待审 '+stats.pending))
     for (const [key,f] of catalog.folders)
       details.append(action(f.name+' · '+f.entries.length+' 张',()=>pick(key),'card portal'))
   }
   for (const note of node.notes ?? []) details.append(text(note))
-  for (const [id,instruction] of tasks) {
+  for (const id of Object.keys(tools) as Tool[]) {
     const button = el<HTMLButtonElement>('#'+id)
-    button.disabled = !!folder || !!node.locked || !!pending || id==='archive' && !node.parent
-    button.title = button.disabled?'请选择可修改的真实节点':'编写给 Agent 的请求，确认后发送 Issue'
-    button.onclick = ()=>draftAction(instruction+(id==='attachMap' && file?' '+file:''))
+    button.disabled = !!warning || !!folder || !!node.locked || !!pending || id==='archive' && !node.parent
+    button.title = warning || (button.disabled?'请选择可修改的真实节点':tools[id]+' · 在浏览器暂存')
+    button.onclick = ()=>startEdit(id,file)
   }
   const records = (Array.isArray(meta.history)?meta.history:[]).slice(-100).filter(r=>r && typeof r.focus==='string' && typeof r.action==='string' && Number.isSafeInteger(r.revision)).reverse()
   el('#historyTab').replaceChildren(caption('工程包记录 · '+records.length),
@@ -201,14 +308,19 @@ function renderIssues() {
   feedback.value = ''
   if (currentFolder()) return
   for (const issue of issues) {
-    const req = parseRequest(issue.body)
-    if (!req || req.map!==keyOf(board) || req.node!==node.id) continue
+    const req = parseRequest(issue.body) ?? parseBatch(issue.body)
+    if (!req) continue
+    const matches = (e:{map:string,node:string})=>e.map===keyOf(board) && e.node===node.id
+    if (req.format==='mindmap-batch/1') {
+      if (!(keyOf(board)===main.data.root && !node.parent) && !req.edits.some(matches)) continue
+    } else if (!matches(req)) continue
     const row = document.createElement('article')
     const link = document.createElement('a')
     link.href = 'https://github.com/'+repository+'/issues/'+issue.number
     link.target = '_blank'
     link.rel = 'noreferrer noopener'
     link.textContent = '#'+issue.number+' · '+(issue.state==='closed'?'已关闭':'进行中')+' ↗'
+    if (req.format==='mindmap-batch/1') link.textContent += ' · 批量 '+req.edits.length+' 项'
     row.append(link,paragraph(req.message))
     if (issue.state==='open' && req.baseCommit===main.sha) {
       const preview = action('查看提案',()=>run(async()=>{
@@ -243,28 +355,42 @@ async function loadIssues(result:string) {
     notify(result+' · Issues 未刷新。'+(e instanceof Error?e.message:''),true)
   }
 }
-async function refresh(client:ReturnType<typeof github>,name=repository) {
-  const snapshot = project(await client.read())
-  const target = snapshot.boards.get(board && keyOf(board)) ?? snapshot.boards.get(snapshot.data.root)!
-  const id = board && keyOf(board)===keyOf(target) ? node?.id : undefined
-  main = snapshot
+async function refresh(client:ReturnType<typeof github>,name=repository,current?:Project) {
+  const snapshot = current ?? project(await client.read())
+  const first = reader.hidden
+  const key = board && keyOf(board), id = node?.id
+  main = working = snapshot
   api = client
   repository = name
   clearLogin()
   issues = []
+  if (first) {
+    storage = stash(api,name,()=>sessionStorage)
+    try {
+      changes = await storage.restore()
+      if (changes && changes.message!==makeBatch(changes.baseCommit,changes.edits).message) description = changes.message
+    } catch (e) { notice((e as Error).message) }
+  }
+  warning = ''
+  if (changes) {
+    if (changes.baseCommit!==main.sha) warning = '主分支已变化。请先导出旧暂存并放弃，再基于新版编辑。'
+    else {
+      try { working = preview(changes) }
+      catch { warning = '无法重放修改，请导出暂存并放弃。' }
+    }
+  }
   el('#welcome').hidden = el('#landing').hidden = true
   if (reader.hidden) bindDesk()
   reader.hidden = el('#session').hidden = status.hidden = false
-  all = [...main.boards.values()]
   showBindings = false
-  navigate = navigation(main,()=>board,select)
   el('#project').textContent = repository
   el('#version').textContent = 'main · '+main.sha.slice(0,8)
-  select(target,id)
+  show(working,key,id)
   notify('已读取主分支 · 正在读取 Issues…')
-  await loadIssues('已读取主分支 · 工程包只读')
+  await loadIssues(warning || (changes?'已恢复暂存 · '+count()+' 项':'已读取主分支 · 可本地编辑'))
+  if (warning) notice(warning)
 }
-async function readDiff(number:number,req:Request) {
+async function readDiff(number:number,req:Request|Batch) {
   const current = await api.read()
   if (current.sha!==main.sha) throw Error('主分支已变化，请刷新后重新提议')
   let proposed
@@ -294,7 +420,7 @@ function respond(decision:Decision) {
 el('#accept').onclick = ()=>respond('accept')
 el('#reject').onclick = ()=>respond('reject')
 el('#discuss').onclick = ()=>respond('discuss')
-el('#send').onclick = ()=>run(async()=>{
+el('#send').onclick = ()=>changes?checklist():run(async()=>{
   if (currentFolder()) throw Error('请选择真实节点再留言')
   const req = requestFor(main.sha,board,node.id,message.value)
   if ((await api.read()).sha!==main.sha) throw Error('主分支已变化，请保留留言并刷新后重试')
@@ -341,7 +467,12 @@ el('#manual').onsubmit = e=>{
     await refresh(github(name,secret),name)
   })
 }
-el('#leave').onclick = el('#disconnect').onclick = ()=>location.replace(location.pathname)
+el('#leave').onclick = el('#disconnect').onclick = ()=>{
+  if (busy) return
+  if (changes && !confirm('断开将放弃当前仓库的全部暂存修改和说明，确定断开？')) return
+  if (changes) storage.save()
+  location.replace(location.pathname)
+}
 window.addEventListener('pagehide',()=>{
   clearLogin()
   message.value = feedback.value = ''

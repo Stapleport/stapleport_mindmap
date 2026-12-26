@@ -87,16 +87,16 @@ export const modules:Module[] = [
     ],
     gap:'导入只处理支持的树结构。原图审计对应导入时的快照。',
     files:[
-      ...src('core/board','desk-data workspace workspace-api locate remote'),'desktop/logo.png','desktop/logo.ico','desktop/logo.icns','desktop/main.mjs','desktop/connection.mjs','desktop/preload.cjs','desktop/launcher.html','desktop/launcher.css','desktop/launcher.js','desktop/package.json','desktop/build.mjs',
+      ...src('core/board','desk-data workspace workspace-api locate remote'),'desktop/logo.png','desktop/logo.ico','desktop/logo.icns','desktop/main.mjs','desktop/ssh.mjs','desktop/connection.mjs','desktop/preload.cjs','desktop/launcher.html','desktop/launcher.css','desktop/launcher.js','desktop/package.json','desktop/build.mjs',
       'THEMES.md','benchmark/evaluate.mjs','benchmark/engine.mjs','benchmark/profiles.mjs','benchmark/agent-trial.mjs','benchmark/sp-corpus.mjs','benchmark/fresh.json','benchmark/compare.mjs','benchmark/blind.json','benchmark/known.json','server/search/install.py','server/search/vectors.py','server/search/retrieval.mjs','server/search/adaptive.mjs','server/search/layers.mjs','server/search/evidence.mjs',
-      'server/core/kernel.mjs','server/web.mjs','server/tunnel.mjs','workspace.mjs','skills/mindmap-workspace/SKILL.md',
+      'server/core/kernel.mjs','server/web.mjs','server/ssh.mjs','server/tunnel.mjs','workspace.mjs','skills/mindmap-workspace/SKILL.md',
       ...src('mod/delivery','map-reviews desk-dialogs workspace-panel'),
       ...src('app','reader'),
       ...src('shared/ui','navigation'),'src/core/board/maps.json','src/mod/delivery/map-findings.json','src/mod/delivery/reader.css',
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
-    tests:tests('environment library map-reviews project workspace server retrieval standalone'), design:purpose+'2'
+    tests:tests('environment library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },
   {
     id:'windows', label:'多窗口对照（本机 bk）', goal:'本机开启分窗后，怎样跟随同一节点并保留各自的视野？',
@@ -192,9 +192,9 @@ export const architecture:Module[] = [
       ['web-host','工程主机仅在本机提供工作台和授权接口','server/web.mjs','createWorkbench'],
       ['web-client','Web 显示工程来源，断线保留草稿','src/core/board/remote.ts','request'],
       ['ssh-forward','SSH 转发到远程工程，代码留在原机','server/tunnel.mjs','forwardArgs'],
-      ['desktop-plan','Windows 与 macOS 客户端连接本机或 SSH 工程','desktop/connection.mjs','connect']
+      ['desktop-plan','桌面默认使用 SSH，本机直连须显式开启','desktop/connection.mjs','connect']
     ],
-    files:['server/web.mjs','server/tunnel.mjs','src/core/board/remote.ts','desktop/connection.mjs','desktop/main.mjs'], tests:tests('server'), design:purpose+'2',
+    files:['server/web.mjs','server/ssh.mjs','server/tunnel.mjs','src/core/board/remote.ts','desktop/connection.mjs','desktop/ssh.mjs','desktop/main.mjs'], tests:tests('server ssh'), design:purpose+'2',
     gap:'桌面端复用工程工作台，预览包尚未签名和公证。'
   }
 ]
@@ -252,9 +252,9 @@ export const descriptions:Record<string,string> = {
   locate:'优先核对精确名称和符号，按路径、备注和代码的词项匹配返回少量候选。命中后再读原文。',
   loadWorkspace:'在每次 CLI、MCP 或只读接口调用时加载工程的当前版本。',
   createWorkbench:'用连接码打开一个工程，工作台与接口共用一个本机端口。',
-  request:'浏览器只向当前工程主机请求数据。断线时保留本地输入，重连后核对版本。',
+  request:'公网工作台仅在浏览器本地保存。桌面 SSH 会话只打开所选工程，重连后核对版本。',
   forwardArgs:'通过系统 SSH 转发本机端口，复用已有主机别名。',
-  tunnel:'桌面端目前用系统 SSH 与浏览器接入，后续可以复用相同接口。',
+  tunnel:'桌面端通过系统 SSH 的标准流访问选定目录，转发仅供手工使用。',
   start:'两列目录和脑图共用当前选择。右侧确认处理改图，记录按决定类型回查。',
   mountTools:'本机以 npm run dev:bk 启动后才会装配分窗、工程、AI 审计和讨论入口。',
   branchOf:'记录当时的上级路径、节点、所有下级和备注。日后改名不影响快照。',

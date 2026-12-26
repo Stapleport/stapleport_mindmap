@@ -126,7 +126,7 @@ export function validateIndex(files) {
 const read = path => readFileSync(root+path,'utf8')
 export function buildIndex() {
   const paths = readdirSync(root).filter(p=>/\.(?:html|[cm]?[jt]sx?)$/.test(p)).concat(
-    'desktop/logo.png','desktop/logo.ico','desktop/logo.icns','desktop/main.mjs','desktop/connection.mjs','desktop/preload.cjs','desktop/launcher.html','desktop/launcher.css','desktop/launcher.js','desktop/package.json','desktop/build.mjs',
+    'desktop/logo.png','desktop/logo.ico','desktop/logo.icns','desktop/main.mjs','desktop/ssh.mjs','desktop/connection.mjs','desktop/preload.cjs','desktop/launcher.html','desktop/launcher.css','desktop/launcher.js','desktop/package.json','desktop/build.mjs',
     'THEMES.md','benchmark/evaluate.mjs','benchmark/engine.mjs','benchmark/profiles.mjs','benchmark/agent-trial.mjs','benchmark/sp-corpus.mjs','benchmark/fresh.json','benchmark/compare.mjs','benchmark/blind.json','benchmark/known.json','server/search/install.py','server/search/vectors.py',
     'package.json','package-lock.json','tsconfig.json','.gitignore','skills/mindmap-workspace/SKILL.md','README.md','PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','AGENT-GUIDE.md',
     'examples/agent-audit.md','examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md','examples/windows-audit.md')

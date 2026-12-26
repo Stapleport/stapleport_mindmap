@@ -1,4 +1,4 @@
-import { remote, source } from '../../core/board/remote.ts'
+import { remote, source, ssh } from '../../core/board/remote.ts'
 import { item, outline, pending, root, uuid, type Board, type Item, type Portal } from '../../core/board/desk-data.ts'
 import { addGroup, commit, list } from '../../core/board/desk-store.ts'
 import { bindings, descendants, edges, group, homeOf, joinFiles, keyOf, packProject, projectContext, projectName, projectRoots, rollup, splitFiles, unpack, type Workspace } from '../../core/board/workspace.ts'
@@ -95,7 +95,7 @@ export function projectMenu(all:Board[],b:Board) {
     switcher.append(btn)
   }
   const files = ()=>packProject(all,b)
-  const kit = Object.entries(__WORKSPACE_KIT__).map(([name,url])=>{
+  const kit = (ssh?[]:Object.entries(__WORKSPACE_KIT__)).map(([name,url])=>{
     const a = document.createElement('a')
     a.href=url
     a.download=name
@@ -106,11 +106,11 @@ export function projectMenu(all:Board[],b:Board) {
     action('打开工程包',()=>choose(importSpace),'soft'),action('新建工程',startProject,'soft'))
   if (picker && !remote) controls.append(action('打开目录',guarded(()=>directory())),action('另存到空目录',guarded(()=>directory(files()))))
   return [row(action('打开总图 · '+root(top).label,()=>go(top),'primary'),hint(current.length+' 张图 · '+(remote?source:'本机副本'))),
-    caption('切换工程'),switcher,controls,
+    ...(ssh?[hint('会话绑定当前目录。切换工程请关闭工作台，再连接目标目录。')]:[caption('切换工程'),switcher]),controls,
     hint(remote?'修改写入工程主机。导出包带变动摘要，完整历史保留在主机。':library?'此处导出整个本机图集。进入工程后可单独导出。':'导出工程内的图、备注、关联、绑定路径和变动摘要。跨工程引用与本机源码目录清单不随包导出。'),
     caption('AI 接入'),row(action('接收 AI 结果',()=>choose(data=>receive(current,data)),'soft'),...kit),
-    hint('用 Node.js 24 运行 workspace.mjs。要在工程主机启用语义检索，下载 install.py 并按 SKILL.md 安装。'),
-    part('pre',remote?'node workspace.mjs .mindmap workspace.list':'node workspace.mjs project.workspace.json workspace.list')]
+    hint(ssh?'本次修改保存在远端项目的 .mindmap/ 目录中。检索使用精确和文字匹配。': '用 Node.js 24 运行 workspace.mjs。要在工程主机启用语义检索，下载 install.py 并按 SKILL.md 安装。'),
+    part('pre',ssh?'在远端工程目录执行 node <Mindmap 源码根目录>/workspace.mjs .mindmap workspace.list':remote?'node workspace.mjs .mindmap workspace.list':'node workspace.mjs project.workspace.json workspace.list')]
 }
 export function attach(a:Controls,boards:Board[]) {
   const {board:b,n} = a

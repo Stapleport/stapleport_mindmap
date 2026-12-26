@@ -1,7 +1,7 @@
 import { type Task, verifyTask } from '../../core/audit/audit.ts'
 
 type Ticket = { key: string, owner: string, until: number }
-export const localAgent = () => location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.port === '8742'
+export const localAgent = () => import.meta.env?.MODE === 'bk' && location.protocol === 'http:' && location.hostname === '127.0.0.1' && location.port === '8742'
 export function ticket(id: string): Ticket | undefined {
   const value = sessionStorage.getItem('audit.' + id)
   const connection = value && JSON.parse(value)
@@ -9,7 +9,7 @@ export function ticket(id: string): Ticket | undefined {
 }
 type Call = 'start' | 'pull' | 'stop'
 export async function connect(task: Task, command: Call): Promise<{ raw?: string }> {
-  if (!localAgent()) throw Error('直连仅限本机 8742 预览。可下载离线任务包。')
+  if (import.meta.env?.MODE !== 'bk' || !localAgent()) throw Error('请以 dev:bk 启动本机开发服务，或下载离线任务包。')
   const old = ticket(task.id)
   if (old && command === 'start') throw Error('该任务已有连接')
   if (!old && command !== 'start') throw Error('连接已过期，请重新连接')

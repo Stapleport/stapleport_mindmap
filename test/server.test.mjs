@@ -99,8 +99,9 @@ test('智能检索给首次建索引留出时间，写入仍使用原超时',asy
   const timeouts=[]
   t.mock.method(AbortSignal,'timeout',ms=>{timeouts.push(ms);return AbortSignal.abort()})
   t.mock.method(globalThis,'fetch',async()=>{throw Error('aborted')})
+  globalThis.location=new URL('http://127.0.0.1:8745/')
   globalThis.document={querySelector:()=>({})}
-  t.after(()=>{delete globalThis.document})
+  t.after(()=>{delete globalThis.document;delete globalThis.location})
   // Load the browser context separately from the server imports above.
   const {request}=await import('../src/core/board/remote.ts?timeout')
   for (const op of ['map.locate','map.resolve']) await assert.rejects(request(op,{},'test'),/智能检索超时/)
@@ -111,4 +112,9 @@ test('SSH 只转发本机到远程回环地址，拒绝参数注入和错误端�
   assert.deepEqual(forwardArgs('work-host',18745,8745).slice(-3),['-L','127.0.0.1:18745:127.0.0.1:8745','work-host'])
   for (const host of ['-R','foo bar','user@','']) assert.throws(()=>forwardArgs(host))
   for (const port of ['0','-1','123:456','65536']) assert.throws(()=>forwardArgs('work-host',port))
+})
+
+test('启动本机 HTTP 服务需要显式 --local', () => {
+  for (const args of [[],['.mindmap','8745']])
+    assert.throws(()=>execFileSync(process.execPath,['server/web.mjs',...args],{stdio:'pipe',timeout:5000}),/--local/)
 })

@@ -4,7 +4,7 @@ import { ZipArchive } from 'archiver'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync } from 'node:fs'
-import { mkdir, writeFile, copyFile, mkdtemp, readFile } from 'node:fs/promises'
+import { mkdir, writeFile, copyFile, mkdtemp, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import assert from 'node:assert/strict'
@@ -23,8 +23,11 @@ const build = await mkdtemp(join(cache, 'build-'))
 const dir = join(build, 'app')
 await mkdir(join(dir, 'desktop'), {recursive:true})
 await mkdir(join(dir, 'server'))
-const files = ['main.mjs','preload.cjs','connection.mjs','launcher.html','launcher.css','launcher.js','logo.png']
-  .map(name => 'desktop/'+name).concat('server/tunnel.mjs')
+await mkdir(join(dir,'dist-host','assets'), {recursive:true})
+const assets = await readdir(join(root,'..','dist-host','assets'))
+for (const name of assets) assert.match(name,/^(?:desk-[\w-]+\.(?:css|js)|logo-[\w-]+\.png|[a-f0-9]{16}-(?:workspace\.mjs|SKILL\.md|install\.py))$/)
+const files = ['main.mjs','ssh.mjs','preload.cjs','connection.mjs','launcher.html','launcher.css','launcher.js','logo.png']
+  .map(name => 'desktop/'+name).concat('server/tunnel.mjs','dist-host/desk.html',assets.map(name=>'dist-host/assets/'+name))
 for (const path of files) await copyFile(join(root, '..', path), join(dir, path))
 const {name,productName,version,license} = meta
 const electronVersion = meta.devDependencies.electron
@@ -50,7 +53,7 @@ async function bundle(target) {
   const app = join(path,productName+'.app')
   const resources = mac ? join(app,'Contents/Resources') : join(path,'resources')
   const contents = listPackage(join(resources,'app.asar')).map(entry => entry.slice(1).replaceAll('\\','/'))
-  assert.deepEqual(contents.sort(), [...files,'desktop','server','package.json'].sort())
+  assert.deepEqual(contents.sort(), [...files,'desktop','server','dist-host','dist-host/assets','package.json'].sort())
   if (mac) {
     if (process.platform === 'darwin') {
       execFileSync('/usr/bin/codesign', ['--force','--deep','--sign','-','--timestamp=none',app], {stdio:'inherit'})

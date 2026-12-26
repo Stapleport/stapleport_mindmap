@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.0.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.1) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -37,19 +37,41 @@ npm run dev
 
 ## 在自己的主机上保存工程
 
-想从自己的多台设备打开同一份工程，可以在可信主机上运行工作台。首次使用时，在仓库根目录创建一份新的示例工程。
+### 用桌面客户端打开远端项目
+
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.1.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+
+[桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
+
+| 输入项 | 示例 | 要求 |
+| --- | --- | --- |
+| SSH 主机别名 | `work` | 使用系统配置中的别名，用户名和端口写在 SSH 配置里 |
+| 远端工程目录 | `/home/dev/我的项目` | 已有的可读写目录，填写不含符号链接的绝对路径，到项目根目录为止 |
+| 远端 Mindmap 源码根目录 | `/opt/stapleport_mindmap` | 目录下应有 `server/ssh.mjs`。绝对路径只用英文字母、数字和 `/ _ - .` |
+
+两条路径末尾都不加斜杠。项目路径不能是文件系统根目录，也不能包含 `.mindmap` 目录。若项目下还没有 `.mindmap/`，连接时会创建它并生成只有根节点的空白图。目录已存在时先校验再复用。校验失败请检查权限和备份，保留原件。如要从浏览器导出的工程包开始，请在**首次连接前**到远端 Mindmap 源码根目录执行 `node workspace.mjs project.workspace.json unpack /home/dev/我的项目/.mindmap`，按实际情况替换路径。
+
+SSH 模式使用文字检索，不加载向量模型。关闭工作台前请确认改动已保存。如果保存时断线，重连后先核对当前版本，再决定是否重新修改。
+
+### 启动本机工程服务
+
+需要用浏览器打开磁盘工程或[手动转发端口](desktop/README.md#manual-tunnel)时，在 Mindmap 源码根目录运行 `npm ci`，再执行下面的命令。服务专用界面输出到 `dist-host/`。公开静态站只发布 `npm run build` 生成的 `dist/`。
 
 ```sh
-npm run build
+npm run build:host
 node workspace.mjs .mindmap init
-npm run workbench -- .mindmap 8745
+npm run workbench -- --local .mindmap 8745
 ```
 
-打开[工程主机工作台](http://127.0.0.1:8745/)。在主机的另一个交互终端运行 `node server/web.mjs code 8745`，将连接码输入工作台。连接码有写权限，请勿贴进网址、聊天或日志。远程访问可用 [SSH 转发或桌面客户端](desktop/README.md)。[桌面启动器](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0)仍为 v2.0.0。
+第二行用于**新建示例工程**。已有工程请跳过这一行。若从导出包开始，把第二行换成 `node workspace.mjs project.workspace.json unpack .mindmap`。两种初始化命令都要求目标目录尚未创建。工程在源码根目录之外时，把启动命令中的 `.mindmap` 换成实际的工程数据目录绝对路径。
 
-已有导出的工程包时，用 `node workspace.mjs project.workspace.json unpack .mindmap` 替换初始化命令。两种命令都要求目标目录尚未创建。浏览器副本和主机工程各自独立保存。
+打开[工程主机工作台](http://127.0.0.1:8745/)。使用桌面客户端时，启动应用需带 `--allow-local` 参数，才能选择「本机服务」。在主机的另一个交互终端运行 `node server/web.mjs code 8745`，将连接码输入工作台。连接码有写权限，请勿贴进网址、聊天或日志。
 
-首次写入后，主机将当前状态保存在 `.mindmap/.live.json`。停写后备份整个工程目录，含隐藏文件及配套的 `workspace.json`、`bindings.json` 和 `maps/`。恢复时整套还原。请勿将 `.mindmap/` 提交到版本库。
+如需手动转发，在本机源码根目录运行 `npm run tunnel -- work 8746 8745`，把 `work` 换成自己的 SSH 别名。打开[本机转发地址](http://127.0.0.1:8746/)或选择「本机服务」并填入 `8746`。仍用远端端口 `8745` 在主机上获取连接码。用完按 Ctrl+C 停止转发。
+
+### 备份工程
+
+浏览器副本和主机工程各自独立保存。首次写入后，主机将当前状态保存在 `.mindmap/.live.json`。停写后备份整个工程目录，含隐藏文件及配套的 `workspace.json`、`bindings.json` 和 `maps/`。恢复时整套还原。请勿将 `.mindmap/` 提交到版本库。
 
 ## 请 Agent 提出修改
 

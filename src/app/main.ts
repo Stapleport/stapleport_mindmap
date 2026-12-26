@@ -1,4 +1,4 @@
-import { connect, remote } from '../core/board/remote.ts'
+import { connect, remote, ssh } from '../core/board/remote.ts'
 import 'virtual:mindmap-tabs.css'
 import './workspace.css'
 import '../mod/reading/canvas/graph.css'
@@ -35,9 +35,14 @@ async function startRemote(code?:string) {
     modal.close()
     el('#close').hidden=false
     document.body.dataset.mode='remote'
-    el('#workbenchMode').textContent='工程主机 · 已连接'
+    el('#workbenchMode').textContent=ssh?'SSH · 已连接':'本机服务 · 已连接'
     start(current,all)
   } catch (e) {
+    if (ssh) {
+      el('#workbenchMode').textContent='SSH · 打开失败'
+      open('无法读取远端工程',text('请关闭窗口并重新连接。'))
+      return
+    }
     const input=document.createElement('input')
     input.type='password'
     input.placeholder='工程连接码'
@@ -54,7 +59,10 @@ async function startRemote(code?:string) {
     input.focus()
   }
 }
-if (remote) {
+if (import.meta.env.MODE==='host' && !remote) {
+  throw Error('工程工作台仅可由桌面 SSH 或已启用的本机服务打开')
+}
+if (import.meta.env.MODE==='host') {
   el('#workbenchMode').textContent='等待连接工程主机'
   void startRemote()
 } else {

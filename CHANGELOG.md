@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- The desktop client now opens remote projects over system SSH by default. Enter the host alias, project directory and Mindmap source root. The remote helper runs under Node.js 24 without a listening workbench service or a connection code.
+- Opening a project creates a blank map in a missing `.mindmap/` directory. Existing workspaces are validated and reused.
+- `npm run build` produces the browser-only site in `dist/`. For a local project service, run `npm run build:host` to create `dist-host/`, then `npm run workbench -- --local .mindmap 8745` with an existing workspace. The connection code and manual tunnel commands are unchanged.
+- Launch the desktop client with `--allow-local` to access a local or manually forwarded service. See the [desktop guide](desktop/README.md).
+
 ## 2.0.1
 
 - The browser workbench opens a blank map with a single root node on first use. Browser mode saves edits locally without connecting to a project server.

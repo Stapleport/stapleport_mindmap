@@ -19,7 +19,7 @@ const server = createWorkbench(workspace,token).listen(0,'127.0.0.1')
 await once(server,'listening')
 let app
 try {
-  app = await _electron.launch({args:[process.env.MINDMAP_DESKTOP_APP || import.meta.dirname,'--user-data-dir='+join(dir,'profile')],
+  app = await _electron.launch({args:[process.env.MINDMAP_DESKTOP_APP || import.meta.dirname,'--allow-local','--user-data-dir='+join(dir,'profile')],
     chromiumSandbox:process.getuid?.() !== 0, timeout:12000})
   const launcher = await app.firstWindow()
   launcher.setDefaultTimeout(6500)
@@ -36,6 +36,8 @@ try {
   await checkBrand(launcher)
   await launcher.screenshot({path:join(cache,'home.png')})
   await launcher.getByText('远程 SSH').click()
+  await launcher.locator('[name=install]').fill('/opt/mindmap')
+  await launcher.locator('[name=directory]').fill('/home/dev/project')
   await launcher.locator('[name=host]').fill('-invalid')
   await launcher.locator('[type=submit]').click()
   await launcher.getByRole('status').filter({hasText:'主机别名'}).waitFor()

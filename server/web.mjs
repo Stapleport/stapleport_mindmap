@@ -9,7 +9,7 @@ import { query } from '../workspace.mjs'
 import { commitProject, openProject, loadWorkspace } from './core/kernel.mjs'
 import { portNumber } from './tunnel.mjs'
 
-const distribution=fileURLToPath(new URL('../dist/',import.meta.url))
+const distribution=fileURLToPath(new URL('../dist-host/',import.meta.url))
 const types={'.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.md':'text/plain','.woff2':'font/woff2','.png':'image/png'}
 function valid(req,token) {
   const a=Buffer.from(req.headers.authorization??'')
@@ -65,11 +65,13 @@ export function createWorkbench(path,token,dist=distribution) {
     }
   })
 }
-async function main([path='.mindmap',value=8745]) {
+async function main([mode,...args]) {
+  if (mode!=='code' && mode!=='--local') throw Error('本机服务须显式启用 --local')
+  const [path='.mindmap',value=8745]=mode==='code'?[mode,...args]:args
   const port=portNumber(value)
   const dir=join(homedir(),'.local','state','mindmap-workbench')
   const file=join(dir,String(port))
-  if (path==='code') {
+  if (mode==='code') {
     if (!process.stdout.isTTY) throw Error('请在个人交互终端查看连接码')
     return console.log(readFileSync(file,'utf8'))
   }

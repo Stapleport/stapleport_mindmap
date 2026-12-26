@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.0.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.1) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -37,19 +37,29 @@ Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server wit
 
 ## Use a project directory
 
-For one project shared between your own devices, run a workbench on a trusted host. From the repository root, create a **new** sample directory once.
+### Open a remote project from the desktop
+
+Install Node.js 24 and the [v2.1.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.1.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+
+For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
+
+### Run a local project service
+
+Use this option for browser access to a project directory or for a [manual SSH tunnel](desktop/README.md#manual-tunnel). From the Mindmap source root after `npm ci`, build the host UI in `dist-host/` and start the service on loopback. Only the public browser build in `dist/` is intended for static hosting.
 
 ```sh
-npm run build
+npm run build:host
 node workspace.mjs .mindmap init
-npm run workbench -- .mindmap 8745
+npm run workbench -- --local .mindmap 8745
 ```
 
-Open [the project workbench](http://127.0.0.1:8745/). In a second interactive terminal on the host, run `node server/web.mjs code 8745` and enter the code in the workbench. It grants write access. Keep it out of URLs, chat and logs. For remote access, use [SSH forwarding or the desktop client](desktop/README.md). The [desktop launchers](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0) remain at v2.0.0.
+The middle command creates a **new sample**. Skip it for an existing workspace. To start from a browser export, replace it with `node workspace.mjs project.workspace.json unpack .mindmap`. Both initialization commands require a new directory. Replace `.mindmap` in the service command with the full workspace path if it is outside the Mindmap source root.
 
-To start with an export, use `node workspace.mjs project.workspace.json unpack .mindmap` **in place of** the initialization command. Both commands require a directory that does not yet exist. The browser and host keep separate copies.
+Open [the project workbench](http://127.0.0.1:8745/). To use the desktop app instead, launch it with `--allow-local` and select **本机服务**. In a second interactive terminal on the host, run `node server/web.mjs code 8745` and enter the code in the workbench. It grants write access. Keep it out of URLs, chat and logs.
 
-After the first save, the host keeps the live state in `.mindmap/.live.json`. Stop writes and back up the entire directory, including hidden files and the matching `workspace.json`, `bindings.json` and `maps/`. Restore them together. Keep `.mindmap/` out of version control.
+### Back up a project
+
+Browser copies and host projects are independent. After the first save, the host keeps the live state in `.mindmap/.live.json`. Stop writes and back up the entire directory, including hidden files and the matching `workspace.json`, `bindings.json` and `maps/`. Restore them together. Keep `.mindmap/` out of version control.
 
 ## Ask an agent to propose a change
 

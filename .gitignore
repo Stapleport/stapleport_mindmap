@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-host/
 coverage/
 .cache/
 .vite/

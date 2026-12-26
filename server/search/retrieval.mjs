@@ -118,7 +118,7 @@ export async function routed(batch,rows,{agreement=true,busy=false}={}) {
   const selection=narrow(batch,rows)
   let profile
   function run(input) {
-    if (busy || !existsSync(interpreter())) throw new Unavailable()
+    if (busy || process.env.MINDMAP_DISABLE_VECTORS==='1' || !existsSync(interpreter())) throw new Unavailable()
     profile??=selectProfile(batch)
     return infer(input,profile)
   }

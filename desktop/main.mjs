@@ -1,9 +1,12 @@
-import { app, BrowserWindow, ipcMain, Menu, session, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, session, dialog, protocol } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { connect, ConnectionError, permitted } from './connection.mjs'
+import { connect, ConnectionError, permitted, projectOrigin, projectRequest } from './connection.mjs'
 
+protocol.registerSchemesAsPrivileged([{scheme:'mindmap',
+  privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}])
+const allowLocal = process.argv.includes('--allow-local')
 const home = join(import.meta.dirname, 'launcher.html')
 const icon = join(import.meta.dirname, 'logo.png')
 const preferences = {nodeIntegration:false, sandbox:true, contextIsolation:true, webSecurity:true,
@@ -50,13 +53,17 @@ async function open(input) {
   const lost = message => disconnect(attempt, message)
   try {
     const {signal} = attempt.controller
-    const {url, label} = await connect(input, signal, lost)
+    const {url, label, call} = await connect(input, signal, lost, allowLocal)
     signal.throwIfAborted()
-    const origin = new URL(url).origin
+    const origin = call ? projectOrigin : new URL(url).origin
     const partition = session.fromPartition('project-'+randomUUID(), {cache:false})
     attempt.partition = partition
     await partition.setProxy({mode:'direct'})
     signal.throwIfAborted()
+    if (call) {
+      partition.protocol.handle('mindmap',request => projectRequest(request,call))
+      signal.addEventListener('abort',()=>partition.protocol.unhandle('mindmap'),{once:true})
+    }
     partition.webRequest.onBeforeRequest((details, reply) => {
       reply({cancel:!permitted(details.url, origin, details.method, details.resourceType)})
     })
@@ -102,7 +109,7 @@ app.whenReady().then(async () => {
     {role:'windowMenu',label:'窗口'}
   ]))
   launcher = new BrowserWindow({icon, title:app.name, width:680, height:630, minWidth:500, minHeight:540,
-    show:false, webPreferences:{...preferences, partition:'launcher', preload:join(import.meta.dirname,'preload.cjs')}})
+    show:false, webPreferences:{...preferences, partition:'launcher', additionalArguments:allowLocal?['--allow-local']:[], preload:join(import.meta.dirname,'preload.cjs')}})
   restrict(launcher.webContents)
   launcher.on('closed', () => { disconnect(current); app.quit() })
   ipcMain.on('connect', (event, input) => { if (trusted(event)) void open(input) })

@@ -1,7 +1,7 @@
 {
   "name": "stapleport-mindmap",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -15,8 +15,9 @@
     "impact": "node architecture.mjs",
     "test": "node --test test/*.test.mjs",
     "build": "npm run check && vite build",
+    "build:host": "npm run check && vite build --mode host",
     "preview": "vite preview",
-    "verify": "npm run check && node verify.mjs"
+    "verify": "npm run check && node --test desktop/ssh.test.mjs && node verify.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

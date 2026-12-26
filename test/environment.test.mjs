@@ -48,3 +48,17 @@ test('独立起服能打开计划书，旧版接口与实例不可用', async t 
     assert.equal(response.status, 404)
   }
 })
+
+test('公开构建屏蔽连接代码和服务标记，只有显式 host 构建使用工程入口', () => {
+  const offline=config.plugins.find(p=>p.name==='browser-only')
+  assert.ok(offline.apply({},{command:'build',mode:'production'}))
+  assert.ok(offline.apply({},{command:'serve',mode:'host'}))
+  assert.ok(!offline.apply({},{command:'build',mode:'host'}))
+  assert.match(offline.load('/project/src/core/board/remote.ts'),/remote=false/)
+  for (const code of ['/api/workspace','mindmap-service','mindmap.connection','__mindmap_agent','mindmap://project'])
+    assert.throws(()=>offline.generateBundle({},{app:{fileName:'desk.js',type:'chunk',code}}),/公开构建/)
+  const agent=config.plugins.find(p=>p.name==='mindmap-agent')
+  assert.ok(!agent.apply({},{command:'serve',mode:'development'}))
+  assert.ok(!agent.apply({},{command:'serve',mode:'bk',isPreview:true}))
+  assert.ok(agent.apply({},{command:'serve',mode:'bk'}))
+})

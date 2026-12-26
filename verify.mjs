@@ -21,3 +21,4 @@ if (!totals || !totals.passed || totals.failed || totals.cancelled || totals.pas
 process.env.MINDMAP_TEST_RUN = JSON.stringify({passed,fingerprint:fingerprint(index)})
 const {build} = await import('vite')
 await build()
+await build({mode:'host'})

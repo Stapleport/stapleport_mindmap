@@ -12,18 +12,42 @@
   <header>
     <img src="./logo.png" width="40" height="40" alt=""><strong>Stapleport <span>Mindmap</span></strong>
   </header>
-  <h1>连接工程主机</h1>
-  <form autocomplete="off">
+  <form autocomplete="off" spellcheck="false">
     <fieldset>
-      <div class="options">
-        <label><input type="radio" name="mode" value="local" checked> 本机服务</label>
-        <label><input type="radio" name="mode" value="ssh"> 远程 SSH</label>
+      <div class="heading">
+        <h1>连接工程</h1>
+        <div class="options" role="radiogroup" aria-label="连接方式" hidden>
+          <label><input type="radio" name="mode" value="ssh" checked> 远程 SSH</label>
+          <label><input type="radio" name="mode" value="local"> 本机服务</label>
+        </div>
       </div>
-      <div class="fields">
-        <label>SSH 主机别名<input name="host" placeholder="例如 work" maxlength="255" spellcheck="false" disabled></label>
-        <label>服务端口<input name="port" type="number" min="1" max="65535" required value="8745"></label>
-      </div>
-      <p id="tip"></p>
+      <fieldset id="ssh">
+        <label>SSH 主机别名
+          <input name="host" placeholder="work" maxlength="255" aria-describedby="tip" required autofocus>
+        </label>
+        <p id="tip">请先在终端核对主机指纹，确认可用密钥或 SSH 代理免交互登录。</p>
+        <label>远端工程目录
+          <input name="directory" placeholder="/home/dev/我的项目" aria-describedby="destination" required>
+        </label>
+        <p id="destination">首次连接时只在此目录下创建 <code>.mindmap/</code> 保存脑图，已有则复用。</p>
+        <label>远端 Mindmap 源码根目录
+          <input name="install" placeholder="/opt/stapleport_mindmap" aria-describedby="requirements" required>
+        </label>
+        <p id="requirements">远端需安装 Node.js 24。源码路径仅支持英文字母、数字和 <code>/ _ - .</code></p>
+      </fieldset>
+      <fieldset id="local" hidden disabled>
+        <label>服务端口
+          <input name="port" type="number" min="1" max="65535" required value="8745">
+        </label>
+        <p>连接本机已有的工作台服务或已转发到本机的端口。</p>
+        <details>
+          <summary>如何启动服务和获取连接码？</summary>
+          <p>准备好 .mindmap 工程后，在已构建的 Mindmap 源码根目录运行</p>
+          <code id="serve"></code>
+          <p>保持服务开启，在同一目录另开终端获取连接码，再到工作台输入。</p>
+          <code id="code"></code>
+        </details>
+      </fieldset>
     </fieldset>
     <div class="actions">
       <button type="submit">打开工作台</button>
@@ -31,13 +55,6 @@
     </div>
     <output role="status"></output>
   </form>
-  <details>
-    <summary>如何启动服务和获取连接码？</summary>
-    <p>在工程主机的源码根目录完成构建并准备好 .mindmap 工程后，运行以下命令并保持服务开启。</p>
-    <code id="serve"></code>
-    <p>另开个人终端查看连接码，在工作台内输入。关闭工作台即断开连接，未保存的草稿会随会话清除。</p>
-    <code id="code"></code>
-  </details>
 </main>
 </body>
 </html>

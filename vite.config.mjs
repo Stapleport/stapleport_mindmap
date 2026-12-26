@@ -34,7 +34,7 @@ const reader = {
 const tools = new Map()
 const kit = {}
 for (const [name,source] of [
-  ['workspace.mjs',buildSync({entryPoints:[root+'workspace.mjs'],define:{__VECTOR_WORKER__:JSON.stringify(readFileSync(root+'server/search/vectors.py','utf8'))},platform:'node',format:'esm',bundle:true,minify:true,write:false}).outputFiles[0].text],
+  ['workspace.mjs',buildSync({entryPoints:[root+'workspace.mjs'],define:{document:'undefined',__VECTOR_WORKER__:JSON.stringify(readFileSync(root+'server/search/vectors.py','utf8'))},platform:'node',format:'esm',bundle:true,minify:true,write:false}).outputFiles[0].text],
   ['SKILL.md',readFileSync(root+'skills/mindmap-workspace/SKILL.md','utf8')],
   ['install.py',readFileSync(root+'server/search/install.py','utf8')]
 ]) {
@@ -62,8 +62,34 @@ const pages = {
   }
 }
 
+// The public workbench must stay offline even with a forged service meta tag.
+const offline = {
+  name:'browser-only', enforce:'pre',
+  apply:(_,env)=>env.mode!=='host' || env.command!=='build',
+  load(id) {
+    if (id.replaceAll('\\','/').endsWith('/src/core/board/remote.ts')) return `
+      export const remote=false, ssh=false, source='本机'
+      export class RemoteError extends Error {}
+      export async function request(){throw new RemoteError('浏览器本地模式')}
+      export const connect=request`
+  },
+  generateBundle(_,bundle) {
+    for (const file of Object.values(bundle)) {
+      if (!/\.(?:m?js|html)$/.test(file.fileName)) continue
+      const source=file.type==='chunk'?file.code:String(file.source)
+      if (/\/api\/workspace|mindmap-service|mindmap\.connection|__mindmap_agent|mindmap:\/\/project/.test(source))
+        throw Error('公开构建含连接代码 '+file.fileName)
+    }
+  }
+}
+const host = {
+  name:'host-only', apply:(_,env)=>env.command==='build' && env.mode==='host',
+  config:()=>({publicDir:false,build:{outDir:'dist-host'}}),
+  options(options) { options.input=[root+'desk.html'] }
+}
+const agent = {...agentPlugin,apply:(_,env)=>env.command==='serve' && !env.isPreview && env.mode==='bk'}
 export default {
-  plugins: [distribution, agentPlugin, reader, projects, architecture, loopbackGuard, pages],
+  plugins: [offline, host, distribution, agent, reader, projects, architecture, loopbackGuard, pages],
   resolve: { alias: { 'virtual:mindmap-tabs.css': tabs } },
   base: './',
   appType: 'mpa',

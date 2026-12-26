@@ -1,4 +1,4 @@
-import { remote, request, source, RemoteError, type Head } from '../core/board/remote.ts'
+import { remote, request, source, RemoteError, type Head, ssh } from '../core/board/remote.ts'
 import { browserHome, isExample, navigationLabel, projectContext, projectName, projectRoots } from '../core/board/workspace.ts'
 import { workspaceView } from '../mod/delivery/workspace-panel.ts'
 import { clearScope, rejectSelection, proposalCards, proposalQueue, proposalTools } from '../mod/decisions/confirmation.ts'
@@ -269,10 +269,10 @@ export function start(initial: Board,all:Board[]) {
     document.title = [role(state,builtin),root(board).label,n.parent && navigationLabel(n,context.targets),'Stapleport Mindmap'].filter(Boolean).join(' · ')
     const name = projectName(context.top,projectRoots(all))
     const menu = el('#projectMenu')
-    menu.textContent = context.library ? '切换工程' : '工程 · '+name+' ▾'
+    menu.textContent = remote ? '工程工作区' : context.library ? '切换工程' : '工程 · '+name+' ▾'
     if (!remote && isExample(board.id)) menu.textContent = '示例工程 ▾'
     menu.title = '工程工作区 · '+name
-    el('#library span').textContent = root(board).label
+    el('#library span').textContent = (remote?'脑图 · ':'')+root(board).label
     el('#title').textContent = board.question===root(board).label ? '' : board.question
     el('#kind').textContent = root(board).label
     const example = el('#example')
@@ -351,10 +351,10 @@ export function start(initial: Board,all:Board[]) {
         const {versions}=await request<Head>('head')
         if (!busy && !modal.open && (versions.length!==all.length || versions.some(([id,rev])=>
           (id===board.id?board:all.find(b=>b.id===id))?.revision!==rev))) await refresh()
-        el('#workbenchMode').textContent='工程主机 · 已连接'
+        el('#workbenchMode').textContent=ssh?'SSH · 已连接':'本机服务 · 已连接'
         status.textContent=source+' · 第 '+board.revision+' 版'
       } catch (e) {
-        el('#workbenchMode').textContent='工程主机 · 已断开'
+        el('#workbenchMode').textContent=ssh?'SSH · 已断开':'本机服务 · 已断开'
         status.textContent=e instanceof RemoteError && e.unauthorized?'连接码失效 · 刷新重连':'工程已断开 · 正在重连'
       } finally { checking=false }
     }

@@ -79,7 +79,7 @@ test('一次取回首选实现与测试，限制范围、标明截断，不展�
   assert.equal(result.route,'exact')
   assert.equal(result.hits[0].node,'ssh-forward')
   assert.equal(result.hits[0].base,0)
-  assert.deepEqual(result.evidence.bindings,[{node:'ssh-forward',file:'server/tunnel.mjs',symbol:'forwardArgs',tests:['test/server.test.mjs']}])
+  assert.deepEqual(result.evidence.bindings,[{node:'ssh-forward',file:'server/tunnel.mjs',symbol:'forwardArgs',tests:['test/server.test.mjs','test/ssh.test.mjs']}])
   assert.equal(result.evidence.related,undefined)
   assert.equal(result.evidence.truncated,false)
   const root=await query(data,'map.resolve',{map:'v2',q:'root'})

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>工作台 · Stapleport Mindmap</title>
+  <link rel="icon" type="image/png" href="./desktop/logo.png">
+  <script type="module" src="/src/app/main.ts"></script>
+</head>
+<body class="desk">
+<header>
+  <div class="brand" role="img" aria-label="Stapleport Mindmap"><img src="./desktop/logo.png" width="34" height="34" alt=""><strong>Stapleport <span>Mindmap</span></strong></div>
+  <button id="projectMenu" class="soft">工程工作区</button>
+  <button id="library" title="切换脑图"><i data-icon="folder"></i><span>我的脑图</span><i data-icon="down"></i></button>
+  <button id="studioHome" hidden>工作台</button>
+  <button id="find" title="搜索全部节点 (/)"><i data-icon="search"></i><span>搜索节点或路径</span><kbd>/</kbd></button>
+  <div class="c-tabs" id="modes">
+    <button id="dynamic"><i data-icon="aim"></i>动态焦点</button>
+    <button id="level"><i data-icon="tree"></i>按级展开</button>
+  </div>
+  <button id="drawer" class="soft" aria-expanded="false">工具</button>
+  <button id="help" title="操作指南与快捷键" aria-label="操作指南与快捷键"><i data-icon="help"></i></button>
+</header>
+<section id="reading" hidden></section>
+<nav>
+  <button id="resumeReading" hidden>按问题看</button>
+  <button id="back" title="后退 (Backspace)" aria-label="后退"><i data-icon="back"></i></button>
+  <button id="forward" title="前进" aria-label="前进"><i data-icon="forward"></i></button>
+  <button id="parentMap" hidden></button>
+  <div id="trail" aria-label="当前位置"></div>
+  <button id="openMap" class="soft" hidden></button>
+  <button id="related"><i data-icon="jump"></i><span></span></button>
+  <button id="connections" hidden><i data-icon="jump"></i><span>关联图</span></button>
+  <button id="pin" title="固定当前节点 (P)" aria-label="固定当前节点"><i data-icon="pin"></i></button>
+</nav>
+<aside id="shelf" hidden></aside>
+<div id="workspace">
+  <section id="projectTrees" aria-label="项目导航" hidden>
+    <section id="sourceTree">
+      <div class="tree-head"><i data-icon="folder"></i>实际文件目录<button title="折叠全部目录" aria-label="折叠全部目录">−</button></div>
+      <input type="search" placeholder="查文件或函数" aria-label="查文件或函数">
+      <div class="tree-list"></div>
+    </section>
+    <div class="grip" role="separator" aria-label="调整文件目录宽度" aria-orientation="vertical" tabindex="0"></div>
+    <section id="logicTree">
+      <div class="tree-head"><i data-icon="tree"></i>架构与业务<button title="折叠全部分支" aria-label="折叠全部分支">−</button></div>
+      <input type="search" placeholder="查架构、模块或备注" aria-label="查架构、模块或备注">
+      <div class="tree-list"></div>
+    </section>
+    <div class="grip" role="separator" aria-label="调整设计目录宽度" aria-orientation="vertical" tabindex="0"></div>
+  </section>
+  <section id="stage">
+    <div id="treeSwitch" hidden><button>文件目录</button><button>架构与业务</button><button>脑图</button></div>
+    <section id="columns" hidden aria-label="项目目录"></section>
+    <section id="previewBar" aria-label="预确认对照" hidden></section>
+<main tabindex="0" aria-label="可拖动画布，方向键移动焦点">
+  <div id="plane">
+    <svg id="edges" aria-hidden="true"></svg>
+    <div id="nodes"></div>
+  </div>
+</main>
+    <div id="actions" class="row">
+      <button id="child">＋ 子节点</button><button id="edit">改文字</button><button id="attachMap">关联图与文件</button><button id="archive" title="预览并归档当前分支">归档</button>
+      <button id="undo" aria-label="撤销上次操作" title="撤销上次操作"><i data-icon="back"></i></button>
+      <div class="grow"></div>
+      <button id="summaryBtn">回看结果</button>
+      <button id="share">导出</button>
+    </div>
+    <section id="relations" aria-label="业务、文件与脑图的关联" hidden>
+      <div class="grip" role="separator" aria-label="调整关联区高度" tabindex="0"></div>
+      <div class="relation-head">
+        <button id="toggleRelations" aria-expanded="true"><i data-icon="down"></i>关联</button>
+        <span id="relationTitle"></span>
+        <button id="annotate">记备注</button><button id="exception">＋ 例外</button>
+      </div>
+      <div id="relationRows"></div>
+    </section>
+  </section>
+  <div id="divider" role="separator" aria-label="调整工具栏大小" tabindex="0"></div>
+  <section id="panel">
+    <div class="row" id="tabs">
+      <button data-tab="review">审阅</button>
+      <button data-tab="history">记录</button>
+      <div class="grow"></div>
+    </div>
+    <div id="context"><span id="kind"></span><span id="title"></span><button id="example" hidden></button></div>
+    <div id="detail"></div>
+    <div id="queue" class="row"></div>
+  </section>
+</div>
+
+<section id="question" hidden>
+  <button id="origin" title="定位到 C · 保存草稿"><i data-icon="bubble"></i>这份草稿能保存吗？</button>
+  <label class="pick"><select id="scenario" aria-label="演练场景"></select><i data-icon="down"></i></label>
+  <button id="result" title="定位判断依据" aria-live="polite"><i data-icon="check"></i><span></span><i data-icon="jump"></i></button>
+  <a id="trace" href="./trace.html" target="_blank" rel="noopener"><i data-icon="folder"></i>工程互查</a>
+</section>
+<footer>
+  <span class="live"></span><span id="stats"></span><span id="meta">只读样本</span><span id="saved" title="仅保存在当前浏览器，清除网站数据会丢失记录"></span>
+  <div class="tools">
+    <label class="pick" id="depthPick" hidden><select id="depth" aria-label="展开层级"></select><i data-icon="down"></i></label>
+    <label class="pick"><i data-icon="density"></i><select id="density" aria-label="信息密度"><option value="5">紧凑</option><option value="10" selected>标准</option><option value="18">宽松</option></select><i data-icon="down"></i></label>
+    <button id="freeze" title="暂停窗口自适应"><i data-icon="pause"></i><span>自动排布</span></button>
+    <b></b>
+    <button id="out" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+    <button id="zoom" title="恢复 100%"></button>
+    <button id="in" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+    <button id="center" title="回到当前焦点 (F)" aria-label="回到当前焦点"><i data-icon="aim"></i></button>
+    <button id="full" title="切换全屏" aria-label="切换全屏"><i data-icon="full"></i></button>
+  </div>
+</footer>
+<dialog id="picker">
+  <div class="dialogbar"><i data-icon="search"></i><input id="query" placeholder="搜索节点、路径、编号、建议或备注" autocomplete="off" aria-label="搜索"><button data-close>关闭</button></div>
+  <div id="summary"></div><div id="matches"></div>
+</dialog>
+<dialog id="guide">
+  <div class="dialogbar"><strong>脑图与工具</strong><button data-close>关闭</button></div>
+  <article>
+    <p>从顶部切换工程，工作台左侧并排浏览当前工程的源码与业务，点文件或需求会同步定位脑图。底部可查看关联函数、记备注和补例外，右侧可预确认、拒绝和查看记录。拖动分隔线调整大小，双击还原。</p>
+    <p>点节点切换焦点，点右侧数字展开或收起分支。虚线框列出其余节点。拖动画布平移，滚轮缩放。</p>
+    <p>左上切换脑图。三份原图可按问题阅读，点分支看判断和引文。可标记疑问，在「回看结论」集中查看，切图或刷新后清空。点「展开原图」进入完整脑图，点「按问题看」或「返回问题」继续阅读。</p>
+    <p>在大图或小图演练中，把下方场景切到「双窗冲突」，点结论定位改变判断的例外。</p>
+    <p>「工具」展开确认和记录。拒绝前可核对范围、补充理由，之后可在记录里撤销。「关联图」在本页切换当前节点关联的脑图。</p>
+    <p>固定节点后可随时从顶部跳回。暂停自动排布会保持布局尺寸，调整窗口时可拖动画布查看其余内容。</p>
+    <dl>
+      <dt>← →</dt><dd>上级、下级</dd><dt>↑ ↓</dt><dd>前后同级</dd>
+      <dt>/</dt><dd>搜索，方向键选择，回车打开</dd><dt>P　F</dt><dd>固定、定位当前节点</dd>
+      <dt>+　−　0</dt><dd>缩放、还原</dd><dt>Backspace</dt><dd>返回上一处</dd>
+    </dl>
+    <a href="./desk.html">返回脑图</a>　<a href="./trace.html" target="_blank" rel="noopener">工程互查 · 双窗冲突样本 ↗</a>　<a href="./plan.html" target="_blank" rel="noopener">查看 V2 计划书 ↗</a>
+  </article>
+</dialog>
+<dialog id="modal">
+  <div class="row"><h2 id="dialogTitle"></h2><div class="grow"></div><button aria-label="关闭" id="close">×</button></div>
+  <div id="content"></div>
+</dialog>
+<div role="status" id="notice" hidden></div>
+</body>
+</html>

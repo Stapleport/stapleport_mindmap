@@ -1,0 +1,19 @@
+:is(#modes, #scope) {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+:is(#modes, #scope) button {
+  flex: 1;
+  color: var(--mut);
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 600;
+}
+:is(#modes, #scope) button.on {
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}

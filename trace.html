@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>工程互查 · Stapleport Mindmap</title>
+  <link rel="icon" type="image/png" href="./desktop/logo.png">
+  <script type="module" src="/src/app/trace.ts"></script>
+</head>
+<body class="trace">
+<header>
+  <a class="brand" href="./" aria-label="Stapleport Mindmap"><img src="./desktop/logo.png" width="34" height="34" alt=""><strong>Stapleport <span>Mindmap</span></strong></a>
+  <b>工程互查</b>
+  <span class="trace-sample">只读样本</span>
+  <a id="mapLink" href="./?m=large"><i data-icon="tree"></i>在脑图中定位</a>
+</header>
+<main>
+  <section class="trace-question">
+    <div>
+      <button id="originRule"><i data-icon="bubble"></i><span>双窗冲突</span></button>
+      <h1>另一窗口先保存后，旧稿会覆盖新版吗？</h1>
+      <div id="answer" aria-live="polite"></div>
+    </div>
+    <div class="c-tabs" id="scope" role="group" aria-label="核对范围">
+      <button data-scope="editor">仅编辑端</button>
+      <button data-scope="both">双端对照</button>
+      <button data-scope="changed">保存端变更</button>
+    </div>
+  </section>
+  <div class="trace-grid">
+    <div class="trace-sidebar">
+      <section>
+        <h2><i data-icon="tree"></i>业务规则</h2>
+        <div class="trace-path">协作编辑　/　保存草稿　/　核心规则</div>
+        <div id="rules"></div>
+        <details id="others"><summary></summary><div></div></details>
+      </section>
+      <section>
+        <h2><i data-icon="folder"></i>工程目录</h2>
+        <div id="files"></div>
+      </section>
+    </div>
+    <div class="trace-detail">
+      <section id="rulePanel" tabindex="-1">
+        <div id="ruleTitle"></div>
+        <p id="decision"></p>
+        <div id="relations"></div>
+      </section>
+      <section id="sourcePanel" tabindex="-1">
+        <div class="trace-caption">
+          <h2 id="fileTitle"></h2>
+          <button id="baseline"></button>
+        </div>
+        <div id="symbol"></div>
+        <pre id="code" tabindex="0" aria-label="样本源代码"></pre>
+        <div id="reverse"></div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

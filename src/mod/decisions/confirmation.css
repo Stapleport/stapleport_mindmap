@@ -1,0 +1,87 @@
+.proposal-tools,.scope { display:flex; flex-direction:column; gap:9px; min-width:0 }
+.proposal-tools:not(:last-child) { padding-bottom:14px; border-bottom:1px solid var(--line) }
+.proposal-tools .row button { flex:1 }
+.scope-line { display:flex; gap:10px; padding:8px 10px; cursor:pointer; border:1px solid var(--line); border-radius:8px; font-size:14px; line-height:1.5 }
+.scope-line:has(:checked) { background:#5ee6ce0a; border-color:#5ee6ce55 }
+.scope-line:has(:disabled) { opacity:.6; cursor:default }
+.scope-line input { margin:3px 0; width:16px; height:16px; flex:none; accent-color:var(--mint) }
+.scope-line .hint { white-space:pre-line; margin-top:2px }
+.scope .caption,.proposal-tools .caption { color:var(--mint) }
+.desk #queue:has(.soft) { padding:5px 9px; gap:2px; flex-wrap:wrap; height:auto }
+.desk #queue:has(.soft) button { padding-inline:6px; font-size:13px }
+.preconfirming :is(#relations,#actions,#windows,#drawer,#connections,#studioHome,#context,#tabs) { display:none!important }
+.preview-sources { border-block:1px solid var(--line); padding:9px 0; font-size:13px; overflow-wrap:anywhere }
+.preview-sources summary { cursor:pointer; font-weight:600; color:var(--ink) }
+.preview-dir { margin-top:8px }
+.preview-dir>code { font-size:12px; color:var(--blue) }
+.preview-file { margin:5px 0 0 4px; padding-left:9px; border-left:1px solid #364c65; line-height:1.55; display:grid; grid-template-columns:auto 1fr; column-gap:8px }
+.preview-file span { font-size:12px; color:var(--gold) }
+.preview-file[data-impact=direct] span { color:var(--mint) }
+.preview-file .hint { grid-column:2; font-size:12px }
+.desk .delta { display:block; flex:none; height:auto; white-space:normal; text-align:left; padding:7px 10px; line-height:1.6; border-left:2px solid var(--mint); background:var(--wash); font-size:14px }
+.delta del { display:block; color:var(--quiet) }
+.desk .delta:has(del) { border-color:var(--gold) }
+.preconfirming #queue { flex-direction:column; padding:10px; height:auto; align-items:stretch }
+.preconfirming #queue button { min-height:34px }
+
+@media(max-width:760px) {
+  .preconfirming.studio #panel { flex-basis:48% }
+  .preconfirming #queue { flex-direction:row; flex-wrap:wrap; padding:5px; min-height:44px }
+  .preconfirming #queue button { font-size:13px; padding-inline:6px; flex:auto }
+
+}
+
+.desk button.reject { color:#ffb5ac; background:#ff8f810a; border:1px solid #ff9f924d }
+.desk button.reject:hover:not(:disabled) { background:#ff8f8121; border-color:#ff9f92aa }
+.scope .decide button { min-height:40px; padding-inline:8px }
+.scope .decide .primary { flex:1 1 auto; width:auto }
+.scope .decide .reject { flex:0 0 auto }
+.desk #queue .reject { min-height:30px }
+
+@media(max-width:360px) {
+  .preconfirming #queue .primary { flex-basis:100% }
+}
+
+/* Both maps show the same branch and use the same scale. */
+.preconfirming :is(main,nav,footer,#shelf,#modes,#find,#help,#divider,#example,#reading) { display:none!important }
+.preconfirming #library { pointer-events:none }
+.preconfirming header::after { content:'预确认 · 尚未保存'; color:var(--gold); font-size:13px; margin-left:auto; padding-right:8px }
+.preconfirming #panel { border-left:1px solid var(--line) }
+.preconfirming #previewBar,.map-side { display:flex; flex-direction:column; min-height:0; min-width:0; flex:1 }
+#previewBar>.row,.map-heading { background:var(--bar); border-bottom:1px solid var(--line); padding:4px 14px; font-size:13px }
+.compare-path { display:flex; align-items:center; overflow:auto; scrollbar-width:none; flex:1; color:var(--quiet); min-width:0 }
+.desk .compare-path button { padding-inline:6px; flex:none; max-width:240px; overflow:hidden; text-overflow:ellipsis; display:block; white-space:nowrap }
+.desk .compare-path button:last-child { color:var(--mint) }
+.split-maps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); min-height:0; flex:1 }
+.map-side { container-type:inline-size }
+.map-side+.map-side { border-left:1px solid #40526a }
+.map-heading { display:flex; align-items:center; justify-content:space-between; min-height:42px; gap:6px }
+.map-side:last-child .map-heading { color:var(--mint); background:#13252a }
+.map-scroll { overflow:auto; flex:1; min-height:0; scrollbar-width:thin; background:radial-gradient(#213247 .85px,transparent 1px) 0 0/20px 20px }
+.map-space { position:relative; margin:0 auto }
+.map-scroll { scrollbar-gutter:stable; overscroll-behavior:contain }
+.desk .compare-node[data-diff=remove],.diff-key { color:#ffaaa4; border-color:#ff837a; background:#321e27 }
+.desk .compare-node[data-diff=remove] .label span { text-decoration:line-through 1.5px; text-decoration-color:#ff756d }
+.desk .compare-node:is([data-diff=add],[data-diff=change]) { background:#11332f; color:#9ef5dc; border-color:#51d4b3 }
+.desk .compare-node.pointed { box-shadow:0 0 0 4px #86aadb30; outline:1px solid currentColor }
+.diff-key { font-size:13px; padding:6px 10px; border-radius:6px }
+
+.record-tabs { display:flex; flex-wrap:wrap; gap:6px }
+.desk .record-tabs button { font-size:13px; padding:4px 8px; border:1px solid var(--line); color:var(--quiet); border-radius:6px }
+.desk .record-tabs [aria-pressed=true] { background:var(--pale); color:var(--mint); border-color:#459589 }
+.record-list { display:grid; gap:10px; grid-template-columns:minmax(0,1fr) }
+.record-tabs+input { width:100%; min-width:0; padding:9px 10px; border-radius:6px; background:var(--base); color:var(--ink); border:1px solid var(--line); font-size:13px }
+.record-tree { margin-block:8px; font-size:13px }
+.record-tree summary { cursor:pointer; color:var(--blue) }
+.record-tree div:not(.hint) { border-left:1px solid #3e5974; margin:5px 0 0 3px; padding-left:8px }
+.record-list .entry button { margin-top:6px; padding-inline:8px; font-size:13px }
+#actions { overflow-x:auto; flex:none }
+@container (max-width:425px) {
+  .map-heading { padding-inline:9px; flex-wrap:wrap; gap:0; min-height:48px }
+  .map-heading .hint { font-size:11px }
+}
+@media(max-width:760px) {
+  #previewBar>.row { padding:2px 5px; flex-wrap:nowrap; gap:2px }
+  #previewBar>.row>button { padding-inline:4px; flex:none }
+  .preconfirming header::after { font-size:11px }
+}

@@ -1,0 +1,58 @@
+.desk .project-card { flex-direction:column; align-items:stretch; gap:3px; min-width:0; line-height:1.5 }
+.project-card span { font-weight:600; color:var(--ink) }
+.project-card .hint { font-size:12px; word-break:break-word }
+#detail>.row,.project-explorer .row { flex-wrap:wrap }
+.project-explorer { display:grid; gap:12px; min-width:0; grid-template-columns:minmax(0,1fr) }
+#detail>.flat { align-self:flex-start }
+#content .row>.grow { min-width:0; flex-basis:60% }
+#studioHome { color:var(--blue); font-size:13px }
+#studioHome[aria-current=true] { color:var(--mint); background:var(--pale); font-weight:600 }
+.catalog :is(main,#modes,footer .tools,#context) { display:none }
+.catalog #actions { margin-top:auto }
+.catalog #panel { flex-basis:min(var(--panel),calc(100% - 410px)) }
+.catalog #detail { padding:22px; gap:12px }
+.catalog #queue { min-height:42px }
+.catalog[data-pane=full] #summaryBtn { display:none }
+#columns:not([hidden]) { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,36fr) minmax(0,64fr); background:#0e1621 }
+#columns :is(.directory,.listing,.entries) { min-width:0; overflow:auto; scrollbar-width:thin; padding:10px }
+#columns .directory { border-right:1px solid var(--line); background:#101925 }
+#columns .listing:has(input) { display:flex; flex-direction:column; padding-bottom:0 }
+#columns .entries { margin:0 -10px }
+#columns h4 { font-size:12px; color:var(--blue); margin:12px 10px 3px; font-weight:500; overflow-wrap:anywhere }
+#columns .option .remark { max-width:100%; color:var(--blue); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0 }
+#columns h3 { font-size:12px; color:var(--quiet); font-weight:500; margin:6px 10px 12px; overflow-wrap:anywhere }
+#columns .option { width:100%; justify-content:flex-start; text-align:left; padding:10px 12px; gap:9px; white-space:normal; overflow-wrap:anywhere; border-left:2px solid transparent; margin-bottom:3px; line-height:1.55 }
+#columns .option i { color:var(--blue) }
+#columns .option small { color:var(--quiet); margin-left:auto }
+#columns .option:has(.hint) { flex-direction:column; align-items:flex-start; gap:3px }
+#columns .option[aria-current=true] { color:var(--mint); background:#173635; border-left-color:var(--mint) }
+#columns .option .hint { font-size:12px }
+#columns .folder-path { display:flex; align-items:center; flex-wrap:wrap; color:var(--quiet); margin-bottom:5px }
+#columns .folder-path .flat { color:var(--blue); padding:5px 8px; min-width:0; overflow-wrap:anywhere }
+#columns .folder-path .flat:last-child { color:var(--ink); font-weight:600 }
+#columns .directory:has([data-folder]) .option { padding:6px 9px; gap:6px; font-size:13px }
+#columns [data-folder] small { font-size:12px; text-align:right; font-weight:400 }
+#columns .listing [data-folder] { background:#121e2c }
+#columns .listing [data-folder]:hover { background:#193348 }
+.cards details summary { cursor:pointer; overflow-wrap:anywhere; padding:8px 0; color:var(--blue) }
+.cards details .project-card { width:100%; margin:3px 0 }
+#columns .option .exception { color:var(--gold); margin:0 }
+#columns .subitem { margin-left:6%; width:94%; font-size:13px; border-left-color:var(--line) }
+#columns input { width:100%; background:var(--base); border-radius:6px; border:1px solid var(--line); padding:9px 12px; font-size:13px }
+#detail .extra { border:0; background:#302921; color:#ffe1ba; border-left:2px solid var(--gold); border-radius:0 6px 6px 0 }
+@media(max-width:940px) {
+  .catalog #workspace { flex-direction:column }
+  .catalog #panel { flex-basis:52%; border-top:1px solid var(--line) }
+  .catalog #divider { display:none }
+  .catalog #detail { padding:12px; gap:9px }
+  #columns .option { padding:7px; font-size:13px }
+  #columns :is(.directory,.listing) { padding:5px }
+  #columns .entries { margin:0 -5px; padding:5px }
+  #columns h3 { margin:5px 7px }
+  #columns .directory small { display:none }
+}
+@media(max-width:560px) {
+  #columns .directory .option i { display:none }
+  .catalog footer { height:22px }
+  .catalog #saved { display:inline }
+}

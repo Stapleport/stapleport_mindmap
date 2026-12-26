@@ -1,0 +1,528 @@
+[
+  {
+    "target": "system/mindmap-v2",
+    "branch": "公开示例",
+    "ts": "第 1 版",
+    "root": {
+      "label": "产品定位与设计原则",
+      "children": [
+        {
+          "label": "待定区",
+          "children": [
+            {
+              "label": "从问题到验证",
+              "children": [
+                {
+                  "label": "提出一个具体问题",
+                  "children": [
+                    {
+                      "label": "为书展设计一张可查询的场地图",
+                      "children": [
+                        {
+                          "label": "参观者如何找到预约的展台？",
+                          "children": []
+                        },
+                        {
+                          "label": "从展馆总览一路展开到展台编号",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "沿着图查找实现",
+                  "children": [
+                    {
+                      "label": "在图与工程文件之间往返",
+                      "children": [
+                        {
+                          "label": "图中按场景划分功能",
+                          "children": []
+                        },
+                        {
+                          "label": "目录中保留源文件的实际路径",
+                          "children": []
+                        },
+                        {
+                          "label": "一个功能可以连接多个文件",
+                          "children": [
+                            {
+                              "label": "分开标记实现代码与测试用例",
+                              "children": []
+                            },
+                            {
+                              "label": "搜索展台时，匹配和排序分别由两个函数处理",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "label": "补充缺失的关联",
+                      "children": [
+                        {
+                          "label": "在目录里定位检索模块",
+                          "children": []
+                        },
+                        {
+                          "label": "找到负责匹配展台名称的函数",
+                          "children": []
+                        },
+                        {
+                          "label": "函数更名后检查原来的链接",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "label": "用多个窗口对照",
+                      "children": [
+                        {
+                          "label": "在旁边打开文件目录",
+                          "children": []
+                        },
+                        {
+                          "label": "设置各窗口的浏览方式",
+                          "children": [
+                            {
+                              "label": "跟随窗口跳到刚选中的展台",
+                              "children": []
+                            },
+                            {
+                              "label": "固定窗口持续显示场馆总览",
+                              "children": []
+                            },
+                            {
+                              "label": "独立窗口保留自己的浏览路径",
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "label": "保存一组常用窗口",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "label": "选择合适的阅读深度",
+                      "children": [
+                        {
+                          "label": "检查不同展馆是否存在重名的展台",
+                          "children": []
+                        },
+                        {
+                          "label": "对照展馆编号和展台名称",
+                          "children": []
+                        },
+                        {
+                          "label": "将还没解决的问题留在当前分支",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "再次核对目标",
+                  "children": [
+                    {
+                      "label": "问题是否得到回答？",
+                      "children": [
+                        {
+                          "label": "在结果中标明出处",
+                          "children": []
+                        },
+                        {
+                          "label": "重新检查有分歧的分支",
+                          "children": []
+                        },
+                        {
+                          "label": "在节点上记录最终选择的原因",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "label": "两个窗口改了同一条路线",
+                      "children": [
+                        {
+                          "label": "在两个窗口中分别起草路线",
+                          "children": []
+                        },
+                        {
+                          "label": "一边保存后，另一边的版本已经过期",
+                          "children": []
+                        },
+                        {
+                          "label": "拦住旧稿并保留两份文字供比较",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "zone": "pending"
+        },
+        {
+          "label": "确定区",
+          "children": [
+            {
+              "label": "主旨",
+              "children": [
+                {
+                  "label": "用脑图梳理复杂问题，随时核对依据",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "label": "定位",
+              "children": [
+                {
+                  "label": "从阅读设计到查看实现",
+                  "children": [
+                    {
+                      "label": "阅读者能从图中找到对应代码",
+                      "children": []
+                    },
+                    {
+                      "label": "开发者能从代码回到设计背景",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "设计原则",
+              "children": [
+                {
+                  "label": "便捷",
+                  "children": [
+                    {
+                      "label": "常用操作放在当前节点附近",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "label": "分层",
+                  "children": [
+                    {
+                      "label": "先展示主要分支，按需展开细节",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "label": "可视化",
+                  "children": [
+                    {
+                      "label": "用连线表达关系，用文字说明理由",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "zone": "confirmed"
+        }
+      ]
+    }
+  },
+  {
+    "target": "system/mindmap-v2-view",
+    "branch": "公开示例",
+    "ts": "第 1 版",
+    "root": {
+      "label": "脑图布局与交互",
+      "children": [
+        {
+          "label": "待定区",
+          "children": [
+            {
+              "label": "动态焦点",
+              "children": [
+                {
+                  "label": "保持当前位置清晰可见",
+                  "children": [
+                    {
+                      "label": "显示上级节点，提供返回入口",
+                      "children": []
+                    },
+                    {
+                      "label": "展示附近的同级节点",
+                      "children": []
+                    },
+                    {
+                      "label": "未展开的子项显示数量",
+                      "children": []
+                    },
+                    {
+                      "label": "书展场馆图示例",
+                      "children": [
+                        {
+                          "label": "展馆下设五个主题展区",
+                          "children": []
+                        },
+                        {
+                          "label": "选中中间的插画展区",
+                          "children": []
+                        },
+                        {
+                          "label": "左右保留文学展区和科普展区",
+                          "children": []
+                        },
+                        {
+                          "label": "先展示插画展区的三个热门展台",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "高亮影响当前选择的内容",
+                  "children": [
+                    {
+                      "label": "展示当前问题的相关路径",
+                      "children": []
+                    },
+                    {
+                      "label": "标明其他分支中的关联事项",
+                      "children": []
+                    },
+                    {
+                      "label": "临时改道",
+                      "children": [
+                        {
+                          "label": "平时收起备用入口的说明",
+                          "children": []
+                        },
+                        {
+                          "label": "主入口关闭时展示备用路线",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "窗口自适应",
+              "children": [
+                {
+                  "label": "每个窗口单独计算布局",
+                  "children": [
+                    {
+                      "label": "先扣除工具栏和侧栏占用的区域",
+                      "children": []
+                    },
+                    {
+                      "label": "优先排入焦点和上级路径",
+                      "children": []
+                    },
+                    {
+                      "label": "再按剩余空间展示其他节点",
+                      "children": []
+                    },
+                    {
+                      "label": "两个窗口并排看场馆图",
+                      "children": [
+                        {
+                          "label": "窄窗保留当前展区和返回入口",
+                          "children": []
+                        },
+                        {
+                          "label": "宽窗可以多展示一层展台",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "切换时保留方向感",
+                  "children": [
+                    {
+                      "label": "同级展区始终按场馆顺序排列",
+                      "children": []
+                    },
+                    {
+                      "label": "固定的节点保持可见",
+                      "children": []
+                    },
+                    {
+                      "label": "返回展馆时恢复上次的浏览位置",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "信息密度",
+              "children": [
+                {
+                  "label": "利用周围空白",
+                  "children": [
+                    {
+                      "label": "横向有空间时多展示一层",
+                      "children": []
+                    },
+                    {
+                      "label": "纵向有空间时增加相邻分支",
+                      "children": []
+                    },
+                    {
+                      "label": "为独立书店展位留出位置",
+                      "children": [
+                        {
+                          "label": "将附近的签售区放在下方",
+                          "children": []
+                        },
+                        {
+                          "label": "避开已有连线",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "内容过多时逐级收起",
+                  "children": [
+                    {
+                      "label": "缩小节点之间的空隙",
+                      "children": []
+                    },
+                    {
+                      "label": "将次要分支缩为摘要",
+                      "children": []
+                    },
+                    {
+                      "label": "留出可读的字号与行距",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "zone": "pending"
+        },
+        {
+          "label": "确定区",
+          "children": [],
+          "zone": "confirmed"
+        }
+      ]
+    }
+  },
+  {
+    "target": "system/agent-system",
+    "branch": "公开示例",
+    "ts": "第 1 版",
+    "root": {
+      "label": "星湾书展领书指南",
+      "children": [
+        {
+          "label": "待定区",
+          "children": [
+            {
+              "label": "闭馆后还能领取吗？",
+              "children": [
+                {
+                  "label": "延时服务尚未确定",
+                  "children": [
+                    {
+                      "label": "开放时段以现场公告为准",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "zone": "pending"
+        },
+        {
+          "label": "确定区",
+          "children": [
+            {
+              "label": "核对预约",
+              "children": [
+                {
+                  "label": "查看预约单上的日期和领取方式",
+                  "children": [
+                    {
+                      "label": "预约当天按指定方式领书",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "label": "领书前准备好取书码",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "label": "柜台领取",
+              "children": [
+                {
+                  "label": "前往东厅的蓝色服务台",
+                  "children": [
+                    {
+                      "label": "沿着海鸥路标排队",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "label": "出示取书码，由工作人员递交图书",
+                  "children": []
+                },
+                {
+                  "label": "离开前核对书名和册数",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "label": "自助柜领取",
+              "children": [
+                {
+                  "label": "前往西厅的橙色自助柜",
+                  "children": [
+                    {
+                      "label": "沿着贝壳路标找到柜机",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "label": "在屏幕输入取书码，等待柜门打开",
+                  "children": []
+                },
+                {
+                  "label": "取出图书后关好柜门",
+                  "children": []
+                }
+              ]
+            }
+          ],
+          "zone": "confirmed"
+        }
+      ]
+    }
+  }
+]

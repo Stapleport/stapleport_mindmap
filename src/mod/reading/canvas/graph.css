@@ -1,0 +1,51 @@
+main {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab;
+  background-image: radial-gradient(circle, rgb(133 163 203 / .14) .85px, transparent 1px),
+    radial-gradient(ellipse at 50% 48%, rgb(57 113 131 / .10), transparent 65%);
+  background-size: 20px 20px, 100% 100%;
+}
+main:active { cursor: grabbing; }
+#plane { transform-origin: 0 0; }
+#edges,.map-space>svg { width: 1px; height: 1px; position: absolute; inset: 0; overflow: visible; fill: none; stroke-width: 1.6; pointer-events: none; }
+.sub { stroke: rgb(105 130 164 / .62); }
+.sibling { stroke: rgb(134 156 205 / .77); }
+.route { stroke: var(--mint); stroke-width: 2.3; }
+.branch { stroke: rgb(103 208 201 / .9); stroke-width: 2; }
+.match { stroke: var(--gold); stroke-width: 2; }
+.topic {
+  position: absolute; display: flex; align-items: center; border-radius: 9px;
+  background: var(--surface, var(--bar)); border: 1px solid var(--edge, rgb(66 84 110 / .82));
+  color: var(--tone, var(--ink)); box-shadow: 0 3px 6px rgb(1 4 9 / .18);
+}
+.topic:hover, .topic:focus-within { border-color: currentColor; }
+.topic .label { padding: 0 3px; height: 100%; flex: 1; gap: 6px; min-height: 0; font-size: 14px; font-weight: 500; }
+.label span { white-space: pre; line-height: 20px; }
+.count {
+  min-height: 25px; min-width: 26px; padding: 0 4px; margin-right: 6px;
+  background: rgb(154 181 236 / .09); color: var(--tone, var(--quiet));
+  font: 500 12px ui-monospace, monospace;
+}
+.count:hover:enabled { color: white; background: rgb(151 205 255 / .22); }
+.topic.active {
+  --tone: var(--base); --surface: var(--mint); --edge: var(--mint);
+  box-shadow: 0 0 0 5px rgb(97 231 201 / .12), 0 0 38px rgb(97 231 201 / .15);
+}
+.active .label { font-size: 16px; font-weight: 700; }
+.active .label span { line-height: 23px; }
+.active .count, .active em { background: rgb(11 16 25 / .14); color: var(--base); font-weight: 700; }
+.active button:hover:enabled { color: var(--base); background: rgb(11 16 25 / .19); }
+.ancestor { --tone: var(--mint); --surface: rgb(20 46 48); --edge: rgb(62 145 133); }
+.direct { --tone: rgb(175 240 229); --surface: rgb(20 48 52); --edge: rgb(61 126 127); }
+.critical { --tone: var(--gold); --surface: rgb(54 40 28); --edge: rgb(185 131 60); }
+.peer { --tone: rgb(183 211 255); --surface: rgb(25 39 62); --edge: rgb(70 99 147); }
+.module { --tone: var(--violet); --surface: rgb(38 34 60); --edge: rgb(96 82 144); }
+.more { border-style: dashed; box-shadow: none; --tone: var(--quiet); --surface: var(--base); }
+.more .label { font-size: 13px; font-weight: 400; }
+.more .label svg { stroke-width: 4; width: 15px; }
+.pinned::after { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; right: -4px; top: -4px; background: var(--violet); border: 2px solid var(--base); }
+.group { fill: rgb(53 86 108 / .13); stroke: rgb(88 129 160 / .45); }
+#edges .reference, .map-space .relation-link { stroke: var(--violet); stroke-dasharray: 5 5; }
+.topic.reference { --tone: var(--violet); --surface: rgb(38 34 60); --edge: rgb(96 82 144); }
+.topic.reference::before { content: '关联分支 ↗'; position: absolute; bottom: calc(100% + 7px); left: 0; font-size: 12px; }
+
+.topic.linked { border-color:var(--violet); box-shadow:0 0 0 3px rgb(164 143 255 / .18) }

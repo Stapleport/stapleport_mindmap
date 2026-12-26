@@ -1,0 +1,73 @@
+# Stapleport Mindmap
+
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.0.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0) · [Agent guide](AGENT-GUIDE.md)
+
+**Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
+
+Suppose two windows are editing one draft. The first saves. Can the second still save its older copy? In the [conflict example](https://mindmap.stapleport.com/desk.html?board=small), choose **双窗冲突** and click the verdict to see the rule that changed the answer. Then [inspect the sample source](https://mindmap.stapleport.com/trace.html).
+
+[![Stapleport Mindmap workbench showing the project structure, mind map and review tools](site/workbench.png)](https://mindmap.stapleport.com/desk.html)
+
+## Try it in your browser
+
+The v2.0.0 interface and examples are in Simplified Chinese. No account or AI service is required.
+
+1. Open the [book fair guide](https://mindmap.stapleport.com/desk.html?board=system/agent-system&view=questions). Compare two ways to pick up a book at a fictional event. Follow an answer back to its source.
+2. Explore [Mindmap’s own architecture](https://mindmap.stapleport.com/desk.html?board=v2&node=root&view=studio). Select a requirement to find its implementation, or pick a file to see which rules depend on it.
+3. Choose **工程工作区** (Workspace) → **新建工程** (New project). Add a child with **＋ 子节点**. Use **关联图与文件** to link a submap, reference another node, or record a file, function and tests.
+4. Press `/` to search, arrow keys to move, `P` to pin a node and `F` to center it. Open **工具** (Tools) for reviews and history.
+
+**Save a copy before clearing site data.** The web app stores edits in this browser for this site. Under **工程工作区**, choose **导出工程包** to download a workspace JSON file. Opening it creates an independent copy. It includes notes, links, file paths and recent change summaries. Full history, pending proposals and archived snapshots stay in the original workspace.
+
+## Run from source
+
+Use Node.js 24 and npm. Run these commands in a terminal.
+
+```sh
+git clone https://github.com/Stapleport/stapleport_mindmap.git
+cd stapleport_mindmap
+npm ci
+npm run dev
+```
+
+Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server with Ctrl+C. For static hosting, run `npm run build` and serve the contents of `dist/` over HTTPS. Use `npm run preview` to inspect that build locally on the same port. Publish only the static output.
+
+## Use a project directory
+
+For one project shared between your own devices, run a workbench on a trusted host. From the repository root, create a **new** sample directory once.
+
+```sh
+npm run build
+node workspace.mjs .mindmap init
+npm run workbench -- .mindmap 8745
+```
+
+Open [the project workbench](http://127.0.0.1:8745/). In a second interactive terminal on the host, run `node server/web.mjs code 8745` and enter the code in the workbench. It grants write access. Keep it out of URLs, chat and logs. For remote access, use [SSH forwarding or the desktop client](desktop/README.md).
+
+To start with an export, use `node workspace.mjs project.workspace.json unpack .mindmap` **in place of** the initialization command. Both commands require a directory that does not yet exist. The browser and host keep separate copies.
+
+After the first save, the host keeps the live state in `.mindmap/.live.json`. Stop writes and back up the entire directory, including hidden files and the matching `workspace.json`, `bindings.json` and `maps/`. Restore them together. Keep `.mindmap/` out of version control.
+
+## Ask an agent to propose a change
+
+Give your agent an authorized workspace copy and the [workspace skill](skills/mindmap-workspace/SKILL.md). The CLI and MCP tools can locate a node, retrieve its context and return a review file. Try the sample created above.
+
+```sh
+node workspace.mjs .mindmap workspace.list
+node workspace.mjs .mindmap map.resolve '{"map":"v2","q":"旧稿冲突时保留两份内容"}'
+node workspace.mjs .mindmap node.context '{"map":"v2","node":"conflicts"}'
+```
+
+Import a `*.review.json` file via **工程工作区** → **接收 AI 结果**. Check the wording and version, preview the change and decide whether to accept it. Accepting a proposal updates the map. Changes to source code are a separate step.
+
+See the [agent guide](AGENT-GUIDE.md) for MCP, local search models and evidence checks. See [themes](THEMES.md), [retrieval tests](benchmark/README.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md) for more.
+
+## License and support
+
+The code is available under the [MIT License](LICENSE). Stapleport’s name and logos are separate brand assets. The code license grants no trademark rights.
+
+If Mindmap helps you, [buy us a coffee](https://tools.stapleport.com/en/coffee/). Contributions are optional. The QR code encodes this EVM address only.
+
+`0xc03aeE3D9B06fDeA463578ED1a765f42df2F50eA`
+
+[<img src="docs/support-evm.png" width="144" alt="Stapleport EVM support address QR code">](https://tools.stapleport.com/en/coffee/)

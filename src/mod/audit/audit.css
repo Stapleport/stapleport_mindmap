@@ -1,0 +1,24 @@
+.desk #tabs { gap:1px; padding-inline:12px }
+.desk #tabs button { padding-inline:9px }
+.desk #tabs [data-tab=audit] { color:var(--mint); font-weight:650 }
+.audit-guide,.audit-check,.audit-summary { background:var(--wash); border-radius:12px; padding:16px; display:grid; gap:9px; min-width:0 }
+.audit-summary { background:var(--pale); color:var(--ink); font-size:16px; font-weight:600; white-space:pre-wrap }
+.audit-guide button { justify-self:start; padding:0 }
+.audit-check .caption { margin-top:7px }
+.audit-quote { border-left:3px solid var(--blue); padding:7px 12px; background:var(--base); white-space:pre-wrap }
+.audit-quote button { min-height:24px; font-size:13px; padding:0 }
+.audit-quote button + button { margin-left:16px }
+.desk #content details { min-width:0 }
+.desk #content summary { cursor:pointer; color:var(--mint); white-space:normal }
+.desk #content input[type=file] { width:100%; font-size:13px }
+.desk #content input[type=checkbox] { width:17px; height:17px; flex:none; accent-color:var(--mint) }
+.desk #content .cards .row { flex-wrap:nowrap; min-width:0; white-space:normal }
+.desk #content label { cursor:pointer }
+.desk #content .cards>details { padding-left:25px; margin-top:-6px; font-size:13px }
+.desk #content pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.desk #content .cards { grid-template-columns:minmax(0,1fr) }
+.desk #modal:has(.audit-check) { width:min(92vw,720px) }
+@media(max-width:385px) {
+  .desk #tabs { padding-inline:6px }
+  .desk #tabs button { padding-inline:6px; font-size:13px }
+}

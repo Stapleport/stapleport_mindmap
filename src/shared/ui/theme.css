@@ -1,0 +1,251 @@
+#themeButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 32px;
+  font-size: 0;
+  padding: 0;
+  gap: 0;
+  color: var(--quiet,var(--accent));
+}
+#themeButton::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border: 1.6px solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(120deg,currentColor 50%,transparent 50%);
+}
+.desk header #help { order: 1 }
+#top header > div > button:first-of-type { margin-left: auto }
+#themePicker {
+  width: min(420px,94vw);
+  padding: 20px;
+  max-height: 90dvh;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--bar,var(--paper));
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 58px rgb(9 19 52 / .24);
+  font: 14px/1.6 system-ui,sans-serif;
+  --highlight: var(--mint,var(--accent));
+}
+#themePicker::backdrop { background: rgb(12 19 46 / .21); backdrop-filter: none }
+#themePicker .theme-heading, #themePicker .theme-actions { display: flex; align-items: center; gap: 12px }
+#themePicker .theme-heading { justify-content: space-between; font-size: 17px }
+#themePicker button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--ink);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 36px;
+  gap: 6px;
+  padding: 4px 10px;
+}
+#themePicker button:hover, #themePicker button:focus-visible { border-color: var(--highlight); color: var(--highlight) }
+#themePicker .themes {
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+#themePicker .themes button { flex-direction: column; padding: 6px; min-width: 0 }
+#themePicker .themes button[aria-pressed=true] {
+  background: color-mix(in srgb,var(--highlight) 8%,transparent);
+  color: var(--highlight);
+  border-color: var(--highlight);
+  box-shadow: inset 0 0 0 1px var(--highlight);
+  font-weight: 650;
+}
+#themePicker .theme-sample {
+  width: 100%;
+  height: 62px;
+  border-radius: 5px;
+  background:
+    linear-gradient(var(--sample-accent) 0 0) 15% 50% / 29% 22%,
+    linear-gradient(var(--sample-related) 0 0) 84% 26% / 30% 15%,
+    linear-gradient(var(--sample-related) 0 0) 84% 74% / 30% 15%,
+    linear-gradient(var(--sample-accent) 0 0) 50% 50% / 2px 42%,
+    linear-gradient(var(--sample-accent) 0 0) 37% 50% / 22% 2px,
+    linear-gradient(var(--sample-accent) 0 0) 61% 30% / 18% 2px,
+    linear-gradient(var(--sample-accent) 0 0) 61% 70% / 18% 2px,
+    linear-gradient(90deg,var(--sample-panel) 6%,var(--sample-canvas) 6% 94%,var(--sample-panel) 94%);
+  background-repeat: no-repeat;
+}
+#themePicker .themes button:nth-child(4) {
+  grid-column: 1/-1;
+  flex-direction: row;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  justify-content: start;
+  gap: 12px;
+}
+#themePicker .themes button:nth-child(4) span { flex: 0 0 64px; height: 38px }
+#themePicker .theme-actions button { flex: 1 }
+#themePicker .theme-info { color: var(--quiet,var(--muted)); margin-bottom: 16px; font-size: 13px }
+#themePicker .theme-status:not(:empty) { margin-top: 10px; overflow-wrap: anywhere; font-size: 13px }
+@media screen {
+  :root[data-theme] {
+    color-scheme: light;
+    --base: var(--theme-canvas);
+    --bar: var(--theme-panel);
+    --ink: var(--theme-text);
+    --quiet: var(--theme-muted);
+    --mint: var(--theme-accent);
+    --blue: var(--theme-link);
+    --violet: var(--theme-related);
+    --gold: var(--theme-warning);
+    --line: color-mix(in srgb,var(--ink) 15%,var(--bar));
+    --wash: color-mix(in srgb,var(--quiet) 6%,var(--bar));
+    --pale: color-mix(in srgb,var(--mint) 9%,var(--bar));
+    --bg: var(--wash);
+    --card: var(--bar);
+    --surface-line: color-mix(in srgb,var(--quiet) 32%,var(--bar));
+    --wire-color: color-mix(in srgb,var(--quiet) 59%,var(--bar));
+    --grid-color: color-mix(in srgb,var(--quiet) 19%,transparent);
+    --pattern: radial-gradient(circle,var(--grid-color) .9px,transparent 1px);
+    --body: color-mix(in srgb,var(--ink) 85%,var(--bar));
+    --paper: var(--bar);
+    --accent: var(--mint);
+    --muted: var(--quiet);
+    --removed: #ac2936;
+    --added: #007050;
+    --shadow: 0 2px 3px rgb(18 36 68 / .06),0 5px 14px rgb(18 36 68 / .035);
+    accent-color: var(--mint);
+  }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --removed: #ffaaa9;
+    --added: #79eac0;
+    --shadow: 0 2px 6px rgb(0 0 0 / .14);
+  }
+  :root[data-grid=none] { --pattern: none }
+  :root[data-grid=lines] {
+    --pattern: linear-gradient(var(--grid-color) .6px,transparent .6px),linear-gradient(90deg,var(--grid-color) .6px,transparent .6px);
+  }
+
+  :root[data-theme] {
+    & * { scrollbar-color: var(--surface-line) transparent }
+    & :is(.desk,.trace) button:hover:enabled, & .pick:hover {
+      color: var(--ink);
+      background-color: color-mix(in srgb,var(--quiet) 11%,transparent);
+    }
+    & :is(#modes,#scope) { background: var(--wash); box-shadow: inset 0 0 0 1px var(--line) }
+    & :is(#modes,#scope) button.on { background: var(--bar); color: var(--mint); box-shadow: var(--shadow) }
+    & :is(#modes,#scope) button:not(.on) { color: var(--quiet) }
+    & .desk header { gap: clamp(6px,1vw,16px) }
+    & .desk header :is(#drawer,#projectMenu) { font-weight: 550 }
+    & #find { border-color: var(--line) }
+    & #find:hover { border-color: var(--mint); background: var(--wash) }
+    & .desk nav { background: var(--bar) }
+    & .desk footer { font-variant-numeric: tabular-nums }
+    & :is(.live,.topic[data-decision])::after { border-color: var(--bar) }
+    & .live { background: var(--added) }
+    & .desk :is(.primary,.q-primary), & .desk :is(.primary,.q-primary):enabled:hover {
+      color: var(--bar);
+      background: var(--mint);
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+    & .desk :is(.primary,.q-primary):enabled:hover { background: color-mix(in srgb,var(--mint) 85%,var(--ink)) }
+    & .desk :is(.soft,.map-pick[aria-current],.record-tabs [aria-pressed=true]), & #matches .chosen {
+      color: var(--mint);
+      background: var(--pale);
+    }
+    & .desk :is(.soft,.map-pick[aria-current]):enabled:hover { background: color-mix(in srgb,var(--mint) 14%,var(--bar)) }
+    & .desk p { color: var(--body) }
+    & .desk pre, & #notice { background: var(--wash); color: var(--ink); border: 1px solid var(--line) }
+    & .desk .error, & .tree-entry .html { color: var(--removed) }
+    & dialog, & #modal { box-shadow: 0 20px 80px rgb(13 20 47 / .2); border-color: var(--line) }
+    & dialog::backdrop, & #modal::backdrop { background: rgb(10 20 44 / .32) }
+    & .desk input::placeholder, & .desk textarea::placeholder { color: var(--quiet) }
+    & .desk input:focus-visible, & .desk textarea:focus-visible { outline-color: var(--mint) }
+    & .desk .card, & .reading :is(.q-branch,.q-quote,.q-group,details) { box-shadow: var(--shadow) }
+    & .reading { --good: var(--added); --warn: var(--gold); --unknown: var(--violet) }
+    & .trace-highlight { background: var(--pale) }
+    & #top figcaption { border-color: var(--line) }
+
+    & #projectTrees:not([hidden]), & .desk #relations:not([hidden]) { background: var(--bar); color: var(--body) }
+    & #logicTree { background: color-mix(in srgb,var(--base) 53%,var(--bar)) }
+    & .tree-head, & #tabs { background: var(--bar) }
+    & :is(#projectTrees,#columns) input { background: var(--bar) }
+    & #sourceTree .source-filter:not([hidden]), & .relation.labels { background: var(--wash) }
+    & .relation { border-color: var(--line) }
+    & #sourceTree .tree-entry svg { color: var(--gold) }
+    & #logicTree .leaf .tree-entry { color: var(--quiet); border-color: var(--line) }
+    & .tree-line.ancestor { color: var(--ink) }
+    & .tree-line:hover, & .relation:not(.labels):hover { background: var(--wash) }
+    & .tree-line.current, & .relation.current { color: var(--ink); background: color-mix(in srgb,var(--blue) 10%,var(--bar)) }
+    & #logicTree .tree-line.current, & #columns .option[aria-current=true] { background: var(--pale) }
+    & #logicTree .current .tree-entry { color: var(--mint) }
+    & #columns:not([hidden]) { background: var(--bar) }
+    & #columns .directory, & #columns .listing [data-folder] { background: var(--wash) }
+    & #columns .listing [data-folder]:hover { background: var(--pale) }
+    & #detail .extra { background: color-mix(in srgb,var(--gold) 9%,var(--bar)); color: var(--gold) }
+
+    & .desk :is(main,.reading,.map-scroll) { background-image: var(--pattern); background-size: 20px 20px; background-color: var(--base) }
+    & .sub { stroke: var(--wire-color) }
+    & .sibling { stroke: color-mix(in srgb,var(--blue) 65%,var(--bar)) }
+    & .branch { stroke: color-mix(in srgb,var(--mint) 68%,var(--bar)) }
+    & .group { fill: color-mix(in srgb,var(--blue) 5%,transparent); stroke: var(--surface-line) }
+    & .topic {
+      --surface: var(--bar);
+      --tone: var(--ink);
+      --edge: var(--surface-line);
+      box-shadow: var(--shadow);
+      border-radius: var(--theme-radius);
+    }
+    & .topic:is(.ancestor,.direct) {
+      --tone: var(--mint);
+      --surface: color-mix(in srgb,var(--mint) 6%,var(--bar));
+      --edge: color-mix(in srgb,var(--mint) 58%,var(--bar));
+    }
+    & .topic.peer { --tone: var(--blue); --edge: color-mix(in srgb,var(--blue) 46%,var(--bar)) }
+    & .topic:is(.module,.reference) { --tone: var(--violet); --edge: color-mix(in srgb,var(--violet) 45%,var(--bar)) }
+    & .topic.critical { --tone: var(--gold); --surface: color-mix(in srgb,var(--gold) 8%,var(--bar)); --edge: var(--gold) }
+    & .topic.more { --tone: var(--quiet); --surface: var(--base); box-shadow: none }
+    & .topic.active {
+      --tone: var(--bar);
+      --surface: var(--mint);
+      --edge: var(--mint);
+      box-shadow: 0 0 0 4px color-mix(in srgb,var(--mint) 14%,transparent),var(--shadow);
+    }
+    & .topic.linked { box-shadow: 0 0 0 3px color-mix(in srgb,var(--violet) 22%,transparent) }
+    & .topic button { border-radius: max(0px,calc(var(--theme-radius) - 2px)) }
+    & .topic .count { background: color-mix(in srgb,currentColor 9%,transparent); color: inherit }
+    & .topic button:enabled:hover { color: inherit; background: color-mix(in srgb,currentColor 10%,transparent) }
+    & .topic.active button:focus-visible { outline-color: currentColor }
+
+    & .desk .reject, & .desk .reject:hover:enabled, & .diff-key, & .desk .compare-node[data-diff=remove] {
+      color: var(--removed);
+      border-color: color-mix(in srgb,var(--removed) 65%,var(--bar));
+      background: color-mix(in srgb,var(--removed) 9%,var(--bar));
+    }
+    & .desk .reject:hover:enabled { border-color: var(--removed) }
+    & .desk .compare-node[data-diff=remove] .label span { text-decoration-color: var(--removed) }
+    & .desk .compare-node:is([data-diff=add],[data-diff=change]), & .map-side:last-child .map-heading {
+      background: color-mix(in srgb,var(--added) 9%,var(--bar));
+      color: var(--added);
+      border-color: var(--added);
+    }
+    & .desk .compare-node.pointed { box-shadow: 0 0 0 4px color-mix(in srgb,currentColor 14%,transparent) }
+    & .scope-line:has(:checked) { background: color-mix(in srgb,var(--mint) 4%,var(--bar)); border-color: color-mix(in srgb,var(--mint) 36%,var(--bar)) }
+    & .desk .record-tabs [aria-pressed=true] { border-color: var(--mint) }
+    & .preview-file, & .map-side + .map-side, & .record-tree div:not(.hint) { border-color: var(--line) }
+  }
+}
+@media (max-width: 1080px) {
+  :root[data-theme] .desk header { gap: 4px }
+}
+@media (max-width: 720px) {
+  .desk header #themeButton { min-width: 26px; padding: 0 }
+  :root[data-theme] .desk header { gap: 2px }
+}

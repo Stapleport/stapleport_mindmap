@@ -1,0 +1,156 @@
+:root {
+  --ink: #171835;
+  --muted: #50546b;
+  --line: #dedff0;
+  --blue: #4939e3;
+  --halo: #eeecff;
+  --pale: #f7f7ff;
+  --edge: clamp(20px, 5vw, 72px);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  color: var(--ink);
+  line-height: 1.65;
+  scroll-padding-top: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, figure { margin: 0 }
+a { color: inherit; text-decoration: none }
+a:hover, summary:hover { color: var(--blue) }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px }
+header { border-bottom: 1px solid var(--line); background: white }
+nav, footer, .wrap { width: min(calc(100% - 2 * var(--edge)), 1120px); margin-inline: auto }
+nav, footer, .actions, .brand, .actions a, .more { display: flex; align-items: center }
+nav, footer { gap: clamp(16px, 3vw, 36px); font-size: 14px; font-weight: 550 }
+nav { min-height: 72px }
+.brand { margin-right: auto; font-size: 19px; font-weight: 740; letter-spacing: -.045em; gap: .25em }
+.brand b { color: var(--blue); font-weight: inherit }
+.brand img { margin-right: 5px }
+.locale { padding-inline-start: 24px; border-left: 1px solid var(--line); color: var(--blue) }
+.hero {
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(50px, 5.2vw, 80px) var(--edge) 64px;
+  background: radial-gradient(ellipse at 50% 0%, white 16%, transparent 57%),
+    linear-gradient(180deg, var(--pale), var(--halo) 55%, white 97%);
+}
+.hero::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(circle, rgb(75 65 180 / 14%) .85px, transparent 1px) center / 20px 20px;
+  mask-image: linear-gradient(90deg, black, transparent 38% 62%, black), linear-gradient(white 30%, transparent 90%);
+  mask-composite: intersect;
+}
+.twig { position: absolute; left: 0; top: 90px; z-index: -1; color: rgb(96 88 218 / 36%); width: min(21vw, 340px) }
+.twig + .twig { left: auto; right: 0; transform: rotate(180deg); top: 126px }
+.release, .kicker, .flow i, code, kbd { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace }
+.release { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: var(--muted) }
+.release span { font-size: 12px; font-weight: 650; color: var(--blue); background: var(--halo); padding: 2px 9px; border-radius: 6px }
+h1, h2, h3 { text-wrap: balance; line-height: 1.22; letter-spacing: -.04em }
+h1 { font-size: clamp(40px, 5.2vw, 74px); margin: 20px auto; font-weight: 760 }
+h1 span { color: var(--blue) }
+:lang(en) .hero h1 { font-size: clamp(44px, 4.7vw, 68px); letter-spacing: -.055em }
+p, li, aside { color: var(--muted); line-height: 1.8 }
+.intro p { font-size: clamp(16px, 1.45vw, 19px); max-width: 635px; margin-inline: auto; text-wrap: pretty }
+:lang(en) .intro p { max-width: 620px; line-height: 1.62 }
+.actions { justify-content: center; gap: 14px; margin-top: 28px }
+.actions a {
+  gap: 10px;
+  padding: 12px 22px;
+  min-height: 50px;
+  font-weight: 630;
+  line-height: 1.4;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px rgb(22 22 66 / 5%);
+  background: white;
+}
+.actions .launch { background: var(--blue); border-color: transparent; color: white; box-shadow: 0 5px 16px rgb(68 52 218 / 18%) }
+.actions .launch:hover { background: var(--ink) }
+.source:hover { border-color: currentColor }
+small { display: block; font-size: 13px; margin-top: 14px; color: var(--muted) }
+figure {
+  max-width: 1120px;
+  margin: 46px auto 0;
+  background: rgb(255 255 255 / 55%);
+  border: 1px solid rgb(99 88 210 / 20%);
+  border-radius: 19px;
+  padding: 9px;
+  box-shadow: 0 22px 46px -18px rgb(42 38 116 / 23%);
+}
+figure a { display: block; cursor: zoom-in }
+figure img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line) }
+.wrap { padding-block: 56px 88px }
+.kicker { color: var(--blue); font-size: 13px; letter-spacing: .09em; margin-bottom: 14px; font-weight: 650 }
+h2 { font-size: clamp(29px, 3vw, 42px) }
+.flow, .faq { display: grid; gap: clamp(24px, 4vw, 62px) }
+.flow { grid-template-columns: repeat(3, 1fr); margin: 48px 0 32px }
+.flow i { color: var(--blue); font-style: normal; display: flex; align-items: center; gap: 14px; font-size: 14px }
+.flow i::after { content: ""; height: 1px; background: var(--line); flex: 1 }
+h3 { margin: 16px 0 10px; font-size: 22px }
+.more { gap: 8px; width: fit-content; color: var(--blue); font-weight: 600 }
+.more:hover, article p a:hover { text-decoration: underline; text-underline-offset: .25em }
+.faq { grid-template-columns: 1fr 1.85fr; border-top: 1px solid var(--line); align-items: start; padding-top: 74px }
+details { border-bottom: 1px solid var(--line) }
+summary { font-size: 18px; padding: 20px 0; cursor: pointer; font-weight: 600; display: flex; justify-content: space-between; gap: 20px; list-style: none }
+details:first-child summary { padding-top: 4px }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; font-weight: 500; color: var(--blue); font-size: 22px; line-height: 1.3 }
+details[open] summary::after { content: "−" }
+details p { padding-bottom: 22px }
+footer { padding-block: 30px 48px; color: var(--muted); border-top: 1px solid var(--line); flex-wrap: wrap }
+footer a:first-child { margin-right: auto }
+.manual { background: linear-gradient(var(--pale), white 390px); padding: 64px var(--edge) 90px }
+article { max-width: 760px; margin-inline: auto; font-size: 17px; overflow-wrap: anywhere }
+article h1 { font-size: clamp(32px, 4.5vw, 54px) }
+article h2 { font-size: clamp(24px, 3vw, 30px); margin: 52px 0 18px }
+article a { color: var(--blue) }
+article .source { color: var(--ink) }
+article .lead { font-size: 19px }
+article p, article li { margin-bottom: 15px }
+ol { padding-inline-start: 1.4em }
+aside { padding: 15px 20px; background: var(--pale); border-left: 3px solid var(--blue); font-size: 16px }
+code, kbd { font-size: .9em; background: var(--halo); padding: 2px 4px; border-radius: 4px }
+pre { border-radius: 10px; background: var(--ink); color: white; padding: 20px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere }
+pre code { background: transparent; padding: 0 }
+article .actions { justify-content: flex-start; margin-top: 45px }
+@media (max-width: 900px) {
+  .twig { width: 14vw; top: 40px }
+  .twig + .twig { top: 240px }
+  .flow { gap: 20px }
+  .faq { grid-template-columns: 1fr }
+}
+@media (max-width: 720px) {
+  nav > a[href$="#workflow"], nav > a[href$="#faq"] { display: none }
+  .flow { grid-template-columns: 1fr; margin: 34px 0 26px; gap: 32px }
+  .wrap { padding-block: 34px 54px }
+  .faq { padding-top: 44px }
+  .hero { padding-bottom: 26px }
+  .twig { display: none }
+  h3 { margin-top: 10px }
+  .intro p { max-width: 450px }
+  .manual { padding-block: 42px 62px }
+}
+@media (max-width: 560px) {
+  nav { min-height: 60px; gap: clamp(7px, 2.3vw, 12px); font-size: clamp(12px, 3.45vw, 13px) }
+  .brand { font-size: clamp(14px, 4.15vw, 16px) }
+  .brand img { width: 26px; height: 26px; margin-right: 1px }
+  .locale { padding-inline-start: clamp(7px, 2.3vw, 12px) }
+  .hero h1 { font-size: clamp(36px, 9.7vw, 48px); letter-spacing: -.045em; line-height: 1.15 }
+  :lang(en) .hero h1 { font-size: clamp(35px, 9.6vw, 47px) }
+  :lang(zh-CN) .hero h1 span { display: block; margin-top: 5px }
+  .intro br { display: none }
+  .intro p { text-wrap: balance }
+  .actions { gap: 9px }
+  .actions a { padding: 11px clamp(10px, 3vw, 16px); gap: 7px; font-size: 14px; min-height: 46px }
+  small { font-size: 12px }
+  figure { margin: 34px -7px 0; border-radius: 11px; padding: 4px }
+  figure img { border-radius: 7px }
+  footer { gap: 14px; font-size: 13px }
+  footer a:first-child { width: 100% }
+  article { font-size: 16px }
+  article .lead { font-size: 17px }
+}

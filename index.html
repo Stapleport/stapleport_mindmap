@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stapleport Mindmap · 面向开发者的开源思维导图与 AI 协作工具</title>
+  <meta name="description" content="Stapleport Mindmap 是本地优先的开源思维导图工具。把需求、源码路径和例外条件放在一张脑图上，用 CLI 或 MCP 查找依据，逐条审阅 AI 提案。">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://mindmap.stapleport.com/">
+  <link rel="alternate" hreflang="zh-CN" href="https://mindmap.stapleport.com/">
+  <link rel="alternate" hreflang="en" href="https://mindmap.stapleport.com/en/">
+  <link rel="alternate" hreflang="x-default" href="https://mindmap.stapleport.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Stapleport Mindmap">
+  <meta property="og:url" content="https://mindmap.stapleport.com/">
+  <meta property="og:title" content="Stapleport Mindmap · 面向开发者的开源思维导图与 AI 协作工具">
+  <meta property="og:description" content="Stapleport Mindmap 是本地优先的开源思维导图工具。把需求、源码路径和例外条件放在一张脑图上，用 CLI 或 MCP 查找依据，逐条审阅 AI 提案。">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image" content="https://mindmap.stapleport.com/workbench.png">
+  <meta property="og:image:alt" content="Stapleport Mindmap 工作台中的文件目录、架构与业务分支、脑图和审阅面板">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Stapleport Mindmap · 面向开发者的开源思维导图与 AI 协作工具">
+  <meta name="twitter:description" content="Stapleport Mindmap 是本地优先的开源思维导图工具。把需求、源码路径和例外条件放在一张脑图上，用 CLI 或 MCP 查找依据，逐条审阅 AI 提案。">
+  <meta name="twitter:image" content="https://mindmap.stapleport.com/workbench.png">
+  <meta name="twitter:image:alt" content="Stapleport Mindmap 工作台中的文件目录、架构与业务分支、脑图和审阅面板">
+  <link rel="icon" type="image/png" href="/logo.png">
+  <script>
+    const query = new URLSearchParams(location.search)
+    if (['m', 'board', 'node', 'tab', 'view', 'slot', 'pane', 'rule', 'file', 'report'].some(key => query.has(key))) {
+      location.replace('./desk.html' + location.search + location.hash)
+    }
+  </script>
+  <link rel="stylesheet" href="/landing.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Stapleport Mindmap",
+  "description": "Stapleport Mindmap 是本地优先的开源思维导图工具。把需求、源码路径和例外条件放在一张脑图上，用 CLI 或 MCP 查找依据，逐条审阅 AI 提案。",
+  "url": "https://mindmap.stapleport.com/",
+  "inLanguage": "zh-CN",
+  "image": "https://mindmap.stapleport.com/workbench.png",
+  "author": {
+    "@type": "Organization",
+    "name": "Stapleport",
+    "url": "https://stapleport.com/"
+  },
+  "softwareVersion": "2.0.0",
+  "license": "https://github.com/Stapleport/stapleport_mindmap/blob/main/LICENSE",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Web",
+  "sameAs": "https://github.com/Stapleport/stapleport_mindmap",
+  "screenshot": "https://mindmap.stapleport.com/workbench.png",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a class="brand" href="/"><img src="/logo.png" width="34" height="34" alt="">Stapleport <b>Mindmap</b></a>
+      <a href="/#workflow">工作流</a>
+      <a href="/plan.html">使用指南</a>
+      <a href="/#faq">常见问题</a>
+      <a class="locale" lang="en" href="/en/">English</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <svg class="twig" viewBox="0 0 260 240" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M-5 115H95C130 115 127 42 166 42H219M95 115H163M47 115C94 115 71 204 127 204H178"/><g fill="white" stroke-width="2.5"><circle cx="47" cy="115" r="5"/><circle cx="95" cy="115" r="5"/><circle cx="220" cy="42" r="5"/><circle cx="179" cy="204" r="6"/><circle cx="165" cy="115" r="7"/></g></svg>
+      <svg class="twig" viewBox="0 0 260 240" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M-5 115H95C130 115 127 42 166 42H219M95 115H163M47 115C94 115 71 204 127 204H178"/><g fill="white" stroke-width="2.5"><circle cx="47" cy="115" r="5"/><circle cx="95" cy="115" r="5"/><circle cx="220" cy="42" r="5"/><circle cx="179" cy="204" r="6"/><circle cx="165" cy="115" r="7"/></g></svg>
+      <div class="intro">
+        <div class="release"><span>v2.0.0</span> 开源思维导图</div>
+        <h1>把需求和代码<span>画在一起</span></h1>
+        <p>用 Stapleport Mindmap 关联需求、源码和例外条件。<br>让 AI 沿着脑图找到依据，由你逐条审阅修改。</p>
+        <div class="actions"><a class="launch" href="/desk.html">打开工作台<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a class="source" href="https://github.com/Stapleport/stapleport_mindmap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>GitHub</a></div>
+        <small>免注册 · 默认保存在当前浏览器</small>
+      </div>
+      <figure>
+        <a href="/workbench.png" aria-label="查看工作台大图"><img src="/workbench.png" width="1600" height="900" alt="Stapleport Mindmap 工作台中的文件目录、架构与业务分支、脑图和审阅面板" fetchpriority="high"></a>
+      </figure>
+    </section>
+    <section id="workflow" class="wrap">
+      <div class="kicker">工程实践</div>
+      <h2>改一条规则，先看它影响哪里</h2>
+      <div class="flow">
+        <div>
+          <i>01</i>
+          <h3>写清约束</h3>
+          <p>以保存草稿为例。在「保存」节点下写明版本条件，再补一条例外，说明两个窗口同时编辑时如何保留旧稿。</p>
+        </div>
+        <div>
+          <i>02</i>
+          <h3>关联实现</h3>
+          <p>把节点关联到负责保存的文件，记下对应函数和测试。下次从文件回看脑图，就能找到当初要保护的场景。</p>
+        </div>
+        <div>
+          <i>03</i>
+          <h3>核对 AI 提案</h3>
+          <p>用 CLI 或 MCP 查询相关节点。导入 AI 生成的提案，对照原文、版本和实际代码，再决定是否接受。</p>
+        </div>
+      </div>
+      <a class="more" href="/plan.html">跟着指南创建第一个工程<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+    </section>
+    <section id="faq" class="wrap faq">
+      <h2>常见问题</h2>
+      <div>
+        <details open>
+          <summary>脑图存在哪里？</summary>
+          <p>网页版默认把数据保存在当前浏览器。清理网站数据或更换设备前，打开「工程工作区」并选择「导出工程包」。在另一台设备上选择「打开工程包」继续。</p>
+        </details>
+        <details>
+          <summary>需要安装 Node.js 或配置 AI 吗？</summary>
+          <p>在浏览器中建图、搜索和审阅都无需安装。命令行工具和本地 MCP 服务使用 Node.js 24。你可以自行选择支持 MCP 的客户端。</p>
+        </details>
+        <details>
+          <summary>AI 会直接改动我的脑图吗？</summary>
+          <p>提案工具会生成独立的 JSON 文件。由你在工作台导入、核对目标节点与版本，再确认或拒绝。工程包可能包含备注和文件路径，只交给 Agent 获准访问的副本。</p>
+        </details>
+        <details>
+          <summary>怎样在本机运行开源版？</summary>
+          <p>从 GitHub 下载源码，在项目根目录用 Node.js 24 运行 <code>npm ci</code>，再运行 <code>npm run dev</code>。打开终端显示的本机地址。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://stapleport.com/">Stapleport ↗</a>
+    <a href="/plan.html">使用指南</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.0.0">下载 v2.0.0 ↗</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap/blob/main/LICENSE">MIT ↗</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap/issues">反馈问题 ↗</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap">GitHub ↗</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,140 @@
+:root {
+  color-scheme: dark;
+  --base: #0b1019;
+  --bar: #121924;
+  --line: #263244;
+  --ink: #e1e9f5;
+  --quiet: #96a8c0;
+  --mint: #61e7c9;
+  --gold: #ffc376;
+  --violet: #c1afff;
+  --blue: #8cbbff;
+  --bg: #0a111b;
+  --mut: var(--quiet);
+  --card: #233a3f;
+  --fg: var(--mint);
+  --r-md: 6px;
+  font: 14px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+* { box-sizing: border-box; }
+body [hidden] { display: none; }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; color: var(--ink); background: var(--base); overflow: hidden; }
+button, select, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+button, select, .pick { cursor: pointer; }
+button, .pick, .brand, header, nav, aside, footer, #question, #trail, .tools, .dialogbar, #summary {
+  display: flex; align-items: center; white-space: nowrap;
+}
+button, .pick { justify-content: center; gap: 7px; border-radius: 7px; min-height: 32px; padding: 0 8px; }
+button:disabled { opacity: .32; cursor: default; }
+button:hover:enabled, .pick:hover { background-color: rgb(140 187 255 / .09); color: white; }
+button:focus-visible, select:focus-visible, input:focus-visible, main:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+i { display: inline-flex; }
+button svg, i svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none; flex: none; }
+header, nav, aside, footer, #question { flex: none; background: var(--bar); padding: 0 20px; }
+header { height: 60px; gap: 16px; border-bottom: 1px solid var(--line); }
+.brand { flex: none; font-size: 16px; letter-spacing: -.45px; gap: 7px; }
+.brand span { font-weight: 500; color: var(--quiet); }
+.pick { flex: none; position: relative; color: var(--ink); font-size: 13px; gap: 3px; }
+.pick i { pointer-events: none; color: var(--quiet); }
+select { appearance: none; padding: 5px 21px 5px 3px; width: 100%; min-height: 32px; }
+option { background: var(--bar); color: var(--ink); }
+.pick i:last-child { position: absolute; right: 7px; }
+.pick i:last-child svg { width: 14px; }
+#find { color: var(--quiet); gap: 9px; padding: 0 10px; margin: 0 auto; background: var(--bg); border: 1px solid var(--line); height: 34px; font-size: 13px; flex: 0 1 340px; }
+#find:hover { border-color: var(--quiet); }
+kbd { margin-left: auto; font: 12px monospace; border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
+#modes button { padding: 3px 13px; min-height: 30px; }
+#help { padding: 5px; color: var(--quiet); }
+#help svg { width: 19px; height: 19px; }
+nav { height: 45px; border-bottom: 1px solid var(--line); color: var(--quiet); padding-left: 13px; font-size: 13px; gap: 2px; background: color-mix(in srgb, var(--bar), var(--base) 40%); }
+#trail { min-width: 0; flex: 1; margin: 0 10px; overflow-x: auto; scrollbar-width: none; }
+#trail button { gap: 13px; }
+#trail button + button::before { content: '›'; color: var(--quiet); font: 17px Arial; opacity: .7; }
+#trail button:last-child, #pin[aria-pressed=true] { color: var(--mint); }
+#related { color: var(--violet); }
+#related svg { width: 15px; }
+aside { gap: 8px; overflow-x: auto; padding-block: 5px; border-bottom: 1px solid var(--line); }
+aside div { display: flex; align-items: center; border-radius: 6px; background: var(--line); color: var(--blue); }
+aside button { min-height: 25px; font-size: 12px; }
+footer, #question { gap: 10px; border-top: 1px solid var(--line); }
+#question { min-height: 48px; font-size: 13px; }
+#origin { padding-left: 0; }
+#origin i { color: var(--violet); }
+#question .pick { background: var(--line); }
+#result { color: var(--mint); }
+#result.warn, #freeze[aria-pressed=true] { color: var(--gold); }
+footer { height: 40px; font-size: 12px; color: var(--quiet); }
+.live { height: 6px; width: 6px; background: var(--mint); border-radius: 50%; }
+#meta { border-left: 1px solid var(--line); padding-left: 12px; }
+.tools { margin-left: auto; gap: 3px; }
+.tools b { height: 16px; width: 1px; background: var(--line); margin: 0 7px; }
+.tools button, .tools .pick { padding: 0 7px; font-size: 12px; }
+.tools svg { width: 15px; }
+#zoom { min-width: 46px; font-variant-numeric: tabular-nums; }
+dialog { border: 1px solid var(--line); border-radius: 15px; background: var(--bar); color: var(--ink); padding: 0; width: min(92vw, 548px); box-shadow: 0 12px 85px rgb(0 0 0 / .48); }
+dialog::backdrop { background: rgb(3 7 13 / .58); backdrop-filter: blur(3px); }
+.dialogbar, #summary { justify-content: space-between; color: var(--quiet); padding: 12px 18px; gap: 10px; border-bottom: 1px solid var(--line); }
+.dialogbar strong { color: var(--mint); font-size: 16px; }
+#query { flex: 1; min-width: 0; color: var(--ink); padding: 4px; outline: none; }
+#summary { font-size: 13px; padding-block: 8px; }
+#summary button, a { color: var(--mint); }
+#matches { max-height: 52dvh; overflow: auto; padding: 6px; }
+#matches button { width: 100%; align-items: start; flex-direction: column; gap: 2px; padding: 9px 14px; }
+#matches small { color: var(--quiet); font-size: 12px; white-space: normal; text-align: left; }
+#matches .chosen { background: var(--card); color: var(--mint); }
+article { padding: 6px 22px 22px; line-height: 1.7; }
+dl { display: grid; grid-template-columns: auto 1fr; row-gap: 6px; color: var(--quiet); }
+dt { color: var(--blue); }
+@media (max-width: 900px) {
+  header { gap: 8px; padding: 0 12px; }
+  .brand strong, #find span, kbd { display: none; }
+  #find { flex: none; margin: 0 0 0 auto; }
+  nav, footer, #question { padding-inline: 9px; }
+  #meta { display: none; }
+}
+@media (max-width: 720px) {
+  #related span, #freeze span, footer .pick i:first-child, #modes svg, header .pick i:first-child { display: none; }
+  #modes button { padding-inline: 7px; }
+  .tools { gap: 0; }
+  .tools b { margin-inline: 2px; }
+  #question { flex-wrap: wrap; gap: 2px; padding-block: 5px; }
+}
+@media (max-width: 560px) {
+  header { height: 49px; padding-inline: 3px; gap: 2px; }
+  .brand img { width: 27px; height: 27px; }
+  #help { padding: 2px; }
+  header .pick { padding: 0; font-size: 12px; }
+  header .pick i:last-child { right: 1px; }
+  #find { padding: 5px; border: 0; background: transparent; }
+  #modes button { font-size: 12px; padding-inline: 3px; }
+  nav { height: 39px; }
+  #trail { margin-inline: 0; }
+  #trail button { padding: 3px; gap: 6px; }
+  #question { justify-content: space-between; font-size: 12px; }
+  #result { width: 100%; justify-content: start; }
+  footer { gap: 5px; padding-inline: 5px; }
+  .tools button, .tools .pick { padding-inline: 5px; }
+  #full, .live { display: none; }
+  .tools .pick i:last-child { right: 3px; }
+  .tools select { padding-right: 15px; }
+  footer:has(#depthPick:not([hidden])) #stats { display: none; }
+}
+#sample { width: 158px; text-overflow: ellipsis; }
+#trail button { max-width: 80%; }
+#trail button:last-child { flex-shrink: 0; }
+#trail button { display: block; overflow: hidden; text-overflow: ellipsis; min-width: 42px; }
+#trail button + button::before { margin-right: 9px; }
+#matches button { white-space: normal; text-align: left; }
+@media (max-width: 560px) {
+  #sample { width: clamp(83px, calc(100vw - 234px), 150px); }
+}
+#question[hidden] { display: none; }
+#trace { display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 6px; text-decoration: none; color: var(--blue); }
+#trace:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  #result { order: 1; width: 100%; justify-content: start; }
+}
+@media (max-width: 560px) {
+  #trace { gap: 3px; padding: 4px 0; }
+  #trace i { display: none; }
+}

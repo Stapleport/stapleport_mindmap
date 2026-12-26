@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Developer guide for mind maps, CLI and MCP | Stapleport Mindmap</title>
+  <meta name="description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://mindmap.stapleport.com/en/plan.html">
+  <link rel="alternate" hreflang="zh-CN" href="https://mindmap.stapleport.com/plan.html">
+  <link rel="alternate" hreflang="en" href="https://mindmap.stapleport.com/en/plan.html">
+  <link rel="alternate" hreflang="x-default" href="https://mindmap.stapleport.com/plan.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Stapleport Mindmap">
+  <meta property="og:url" content="https://mindmap.stapleport.com/en/plan.html">
+  <meta property="og:title" content="Developer guide for mind maps, CLI and MCP | Stapleport Mindmap">
+  <meta property="og:description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:image" content="https://mindmap.stapleport.com/workbench.png">
+  <meta property="og:image:alt" content="Stapleport Mindmap with a file tree, business logic, project map and review panel in Chinese">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Developer guide for mind maps, CLI and MCP | Stapleport Mindmap">
+  <meta name="twitter:description" content="Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.">
+  <meta name="twitter:image" content="https://mindmap.stapleport.com/workbench.png">
+  <meta name="twitter:image:alt" content="Stapleport Mindmap with a file tree, business logic, project map and review panel in Chinese">
+  <link rel="icon" type="image/png" href="/logo.png">
+
+  <link rel="stylesheet" href="/landing.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "name": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
+  "description": "Create a project, link a requirement to a file and export a backup. Run workspace.mjs with Node.js 24, configure an MCP client and review AI proposals.",
+  "url": "https://mindmap.stapleport.com/en/plan.html",
+  "inLanguage": "en",
+  "image": "https://mindmap.stapleport.com/workbench.png",
+  "author": {
+    "@type": "Organization",
+    "name": "Stapleport",
+    "url": "https://stapleport.com/"
+  },
+  "headline": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
+  "about": {
+    "@type": "SoftwareApplication",
+    "name": "Stapleport Mindmap",
+    "url": "https://mindmap.stapleport.com/en/"
+  }
+}
+  </script>
+</head>
+<body>
+  <header>
+    <nav aria-label="Main navigation">
+      <a class="brand" href="/en/"><img src="/logo.png" width="34" height="34" alt="">Stapleport <b>Mindmap</b></a>
+      <a href="/en/#workflow">Workflow</a>
+      <a href="/en/plan.html">Guide</a>
+      <a href="/en/#faq">FAQ</a>
+      <a class="locale" lang="zh-CN" href="/plan.html">中文</a>
+    </nav>
+  </header>
+  <main class="manual">
+    <article>
+      <div class="kicker">DEVELOPER GUIDE / v2.0.0</div>
+      <h1 id="guide">A developer’s guide to Stapleport Mindmap</h1>
+      <p class="lead">Start with a draft conflict, follow a requirement to its implementation and tests, then review a proposed edit. The workbench uses Simplified Chinese. Look for the labels below.</p>
+      <h2 id="explore">Explore a conflict</h2>
+      <p>Two windows are editing a draft. When one saves, the other has a stale revision. <a href="/desk.html?board=small">Open the example</a>, select 双窗冲突 (two-window conflict) at the bottom and click the verdict to find the rule that changed it.</p>
+      <p>Next, <a href="/desk.html?board=v2&amp;node=conflicts&amp;view=studio">explore the workbench architecture</a>. Trace the rule to its implementation. Select <code>src/core/board/desk-store.ts</code> in the file tree to see which other rules use it.</p>
+      <h2 id="project">Create a project and save a copy</h2>
+      <ol>
+        <li>Go to 工程工作区 (Workspace) → 新建工程 (New project). Name the project and select 创建总图 to create the main map.</li>
+        <li>Use ＋ 子节点 to add a “Save draft” node. Choose 关联图与文件 to record a file, function and test. Press <kbd>/</kbd> to search or <kbd>F</kbd> to center the selection.</li>
+        <li>In 工程工作区, select 导出工程包 (Export project). Download <code>workspace.mjs</code> and <code>SKILL.md</code> as well. Save all three files in the same empty folder.</li>
+      </ol>
+      <aside>Web edits stay in the current browser by default. The package includes maps, notes, links, paths and change summaries. Full history, pending proposals and archived snapshots stay in the original workspace. Export and check your copy before switching devices.</aside>
+      <h2 id="cli">Query the map from the CLI</h2>
+      <p>Run these commands with Node.js 24 in the same folder using a Bash-compatible shell. The first lists the maps in the project. The second searches for a matching node.</p>
+      <pre><code>node workspace.mjs project.workspace.json workspace.list
+node workspace.mjs project.workspace.json map.resolve '{"q":"Save draft"}'</code></pre>
+      <p>Check the paths and revisions in <code>hits</code>, then read <code>evidence</code>. Try the exact node text if the results are unrelated. Verify the implementation against source code and tests.</p>
+      <h2 id="mcp">Connect an MCP client and review edits</h2>
+      <p>In an MCP client that supports stdio, set the command to <code>node</code>. Supply these three arguments in order, replacing the sample paths with absolute paths on your machine.</p>
+      <pre><code>/path/to/workspace.mjs
+/path/to/project.workspace.json
+mcp</code></pre>
+      <p>Only share an authorized project copy. Ask the agent to locate a node with <code>map_resolve</code> and follow <code>SKILL.md</code> to create a separate <code>*.review.json</code> file. In the original project, select 工程工作区 → 接收 AI 结果. Verify the node, original text and base revision before accepting or rejecting the edit.</p>
+      <div class="actions"><a class="launch" href="/desk.html">Open workbench<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a class="source" href="https://github.com/Stapleport/stapleport_mindmap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>GitHub</a></div>
+    </article>
+  </main>
+  <footer>
+    <a href="https://stapleport.com/">Stapleport ↗</a>
+    <a href="/en/plan.html">Guide</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap/blob/main/LICENSE">MIT ↗</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap/issues">Report an issue ↗</a>
+    <a href="https://github.com/Stapleport/stapleport_mindmap">GitHub ↗</a>
+  </footer>
+</body>
+</html>

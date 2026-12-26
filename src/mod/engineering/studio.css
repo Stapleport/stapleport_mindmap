@@ -1,0 +1,108 @@
+#treeSwitch:not([hidden]) { display:none }
+#projectTrees:not([hidden]) { display:flex; flex:none; background:#101722; color:#bfccdc; font-size:13px }
+#projectTrees section { display:flex; flex-direction:column; min-height:0 }
+#sourceTree { width:clamp(145px,var(--sourceWidth,max(197px,13vw)),23vw) }
+#logicTree { width:clamp(145px,var(--logicWidth,13vw),23vw); background:#111b28 }
+.tree-head,.relation-head { display:flex; align-items:center; color:var(--ink); gap:7px; font-weight:600; padding:0 10px; min-height:39px; border-bottom:1px solid var(--line) }
+.tree-head i { color:var(--blue) }
+#logicTree .tree-head i,.relation-node i { color:var(--mint) }
+.tree-head button { margin-left:auto; color:var(--quiet); font-weight:400 }
+#projectTrees input { flex:none; font-size:12px; padding:6px 9px; margin:8px; border-radius:5px; background:var(--base); border:1px solid var(--line); min-width:0 }
+#projectTrees input::placeholder { color:var(--quiet) }
+.tree-list,#relationRows { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; scrollbar-color:#34465c transparent }
+.tree-list { padding:0 0 16px }
+.tree-list .hint,#relationRows .hint { padding:8px 10px }
+.tree-line { display:flex; align-items:flex-start; position:relative; min-width:100% }
+.tree-line:hover,.relation:not(.labels):hover { background:#19283b }
+.tree-line button,.relation button { font-size:inherit; min-height:27px; border-radius:0; text-align:left; justify-content:flex-start; gap:5px; padding:4px 5px 4px 0; min-width:0 }
+.tree-line .disclosure { padding:0; justify-content:center; flex:0 0 16px; color:var(--quiet) }
+.tree-line svg,.relation-node svg { width:14px; height:14px }
+.disclosure[aria-expanded=false] svg,#toggleRelations[aria-expanded=false] svg { transform:rotate(-90deg) }
+.tree-entry { flex:1 }
+.leaf .tree-entry { margin-left:16px }
+#sourceTree .tree-entry svg { color:#e8b879 }
+#sourceTree .leaf .tree-entry { margin-left:8px; font-size:12px }
+.tree-entry small { flex:none; font:700 10px/16px monospace; width:15px; color:var(--blue) }
+.tree-entry :is(.mjs,.json,.has-note) { color:var(--gold) }
+#sourceTree .source-filter:not([hidden]) { display:flex; justify-content:center; gap:10px; margin:0 8px 6px; font-size:12px; background:#192537; padding:4px; border-radius:5px }
+#sourceTree .source-filter[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--mint) }
+#sourceTree .source-mark { margin-left:auto; text-align:center; font-size:12px }
+#sourceTree [data-impact=direct] .source-mark,.source-filter span:first-child { color:var(--mint) }
+#sourceTree [data-impact=possible] .source-mark,.source-filter span:last-child { color:var(--gold) }
+.tree-entry .css { color:var(--violet) }
+.tree-entry .html { color:#ff976f }
+.tree-entry span,.relation button span,.relation button small,#relationTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
+#logicTree .tree-entry span { white-space:normal; overflow-wrap:anywhere; line-height:1.55 }
+#logicTree .leaf .tree-entry { color:#a6b7cd; font-size:12px; border-left:1px solid #2b3a4d; padding-left:8px; margin-left:11px }
+.tree-line.ancestor { color:#f0f6ff; font-weight:600 }
+.tree-line.current,.relation.current { background:#1b3449; box-shadow:inset 2px 0 var(--blue) }
+#logicTree .tree-line.current { background:#173638; box-shadow:inset 2px 0 var(--mint) }
+#logicTree .current .tree-entry { color:var(--mint) }
+.tree-line.current { color:white }
+.grip { flex:0 0 4px; cursor:col-resize; background:var(--bar); border-left:1px solid var(--line); touch-action:none; z-index:1 }
+.grip:hover,.grip:focus-visible { background:var(--mint) }
+.studio #panel { flex-basis:min(var(--panel),max(295px,calc(100vw - 410px - clamp(145px,var(--sourceWidth,max(197px,13vw)),23vw) - clamp(145px,var(--logicWidth,13vw),23vw)))) }
+.studio #tabs { gap:1px; padding:0 7px; min-height:39px; font-size:13px }
+.studio #tabs button { height:38px; padding-inline:6px }
+.studio #context { padding:9px 12px }
+.studio #detail { padding:16px; gap:12px }
+.studio #queue { padding-inline:10px; min-height:42px }
+.studio #actions { padding:1px 8px; gap:2px }
+#relations:not([hidden]) { display:flex; flex-direction:column; background:#101823; font-size:12px; flex:0 0 min(var(--relationHeight,clamp(175px,23vh,285px)),58%); min-height:0 }
+#relations .grip { border-left:0; border-top:1px solid var(--line); cursor:row-resize }
+#relations.collapsed { flex-basis:40px }
+#relations.collapsed #relationRows { display:none }
+.relation-head { min-height:36px; padding:0 6px; gap:4px }
+.relation-head button { color:var(--blue); font-weight:500; padding-inline:6px }
+#toggleRelations { font-weight:600; color:var(--mint) }
+#relationTitle { flex:1; color:var(--quiet); font-weight:400 }
+#relationRows { position:relative }
+.relation { display:grid; grid-template-columns:minmax(96px,1fr) minmax(165px,2.2fr) minmax(140px,2fr); border-bottom:1px solid #202c3b; min-width:405px }
+.relation.labels { position:sticky; top:0; background:#151f2d; color:var(--quiet); z-index:1 }
+.relation.labels span,.relation button { padding:6px 10px; border-right:1px solid var(--line); overflow:hidden; text-overflow:ellipsis }
+.relation-source { color:var(--blue); font-family:ui-monospace,monospace }
+.relation-source span { flex-shrink:0; max-width:63% }
+.relation-source small { color:var(--quiet); font-size:11px }
+@media (max-width:1060px) {
+  .desk:has(#studioHome:not([hidden])) :is(#windows i,#modes i) { display:none }
+  .studio #workspace { position:relative }
+  .studio #projectTrees { position:absolute; inset:33px 0 0; z-index:4; background:var(--bar) }
+  #workspace[data-tree=map] #projectTrees,#workspace[data-tree=files] #logicTree,#workspace[data-tree=logic] #sourceTree,#projectTrees .grip { display:none }
+  #projectTrees section { width:100% }
+  .studio #treeSwitch { display:flex; background:var(--bar); font-size:12px; border-bottom:1px solid var(--line) }
+  #treeSwitch button { flex:1 }
+  #treeSwitch [aria-pressed=true] { background:var(--pale); color:var(--mint) }
+  .studio #panel { flex-basis:min(var(--panel),calc(100vw - 410px)) }
+  .studio #stage { position:relative }
+}
+@media(max-width:760px) {
+  .studio #panel { flex-basis:40% }
+  .studio #actions button,#studioHome { font-size:12px; padding-inline:4px }
+  .studio #relations:not(.collapsed) { flex-basis:min(var(--relationHeight,125px),36%) }
+  .studio #detail { padding:10px }
+  .studio #context { display:none }
+  .relation { min-width:0; grid-template-columns:23% 38% 39% }
+  .relation button,.relation.labels span { white-space:normal; padding:4px; overflow-wrap:anywhere }
+  .relation button span,.relation button small { white-space:normal }
+  .relation-source { display:block; font-size:11px }
+  .relation-source small { display:block }
+  .relation-node svg { display:none }
+  .studio #tabs,.studio #tabs button { min-height:32px; height:32px }
+}
+@media(max-height:640px) and (max-width:760px) {
+  .studio #relations:not(.collapsed) { flex-basis:80px }
+  .studio #actions { overflow-x:auto; flex:none }
+}
+
+
+#logicTree .tree-line:not(.leaf) .tree-entry { font-weight:600 }
+
+#projectTrees .tree-tool { margin:0 8px 7px; padding:5px 7px; font-size:12px; border:1px solid var(--line); border-radius:5px; min-width:0; color:var(--mint); background:var(--bar); cursor:pointer }
+#projectTrees .tree-tool:hover { background:var(--pale) }
+.preconfirming #projectTrees .tree-tool { display:none }
+#relationTitle,#projectMenu { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#projectMenu { max-width:16vw; display:block }
+@media (max-width:1050px) {
+  .desk #projectMenu { font-size:0; max-width:none; padding-inline:5px; flex:none }
+  #projectMenu::after { content:'工程 ▾'; font-size:12px }
+}

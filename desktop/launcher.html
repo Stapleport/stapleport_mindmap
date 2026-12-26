@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'">
+  <title>连接工程 · Stapleport Mindmap</title>
+  <link rel="stylesheet" href="./launcher.css">
+  <script src="./launcher.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="./logo.png" width="40" height="40" alt=""><strong>Stapleport <span>Mindmap</span></strong>
+  </header>
+  <h1>连接工程主机</h1>
+  <form autocomplete="off">
+    <fieldset>
+      <div class="options">
+        <label><input type="radio" name="mode" value="local" checked> 本机服务</label>
+        <label><input type="radio" name="mode" value="ssh"> 远程 SSH</label>
+      </div>
+      <div class="fields">
+        <label>SSH 主机别名<input name="host" placeholder="例如 work" maxlength="255" spellcheck="false" disabled></label>
+        <label>服务端口<input name="port" type="number" min="1" max="65535" required value="8745"></label>
+      </div>
+      <p id="tip"></p>
+    </fieldset>
+    <div class="actions">
+      <button type="submit">打开工作台</button>
+      <button type="button" hidden>取消</button>
+    </div>
+    <output role="status"></output>
+  </form>
+  <details>
+    <summary>如何启动服务和获取连接码？</summary>
+    <p>在工程主机的源码根目录完成构建并准备好 .mindmap 工程后，运行以下命令并保持服务开启。</p>
+    <code id="serve"></code>
+    <p>另开个人终端查看连接码，在工作台内输入。关闭工作台即断开连接，未保存的草稿会随会话清除。</p>
+    <code id="code"></code>
+  </details>
+</main>
+</body>
+</html>

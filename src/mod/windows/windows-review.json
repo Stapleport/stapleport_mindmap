@@ -1,0 +1,94 @@
+{
+  "protocol": "sp-mindmap/1",
+  "id": "86b50aaa19b3484f9b42975346dc3161838bbd68b2b71c705613a6b3547ca5cc",
+  "board": "v2",
+  "node": "windows",
+  "base": 0,
+  "mode": "audit",
+  "summary": "三窗对照时，工程和讨论能跟着主图换节点，各自保留栏目。固定窗保留参照，独立窗可另查问题。浏览器拦截开窗时仍可在本页切换。",
+  "checks": [
+    {
+      "claim": "跟随窗按图和选中节点定位，跨图时只使用已登记的关联。工程与讨论各自保留栏目。",
+      "refs": [
+        {
+          "section": "D2.3",
+          "line": 135,
+          "quote": "if (!data.id || !receives(state.mode)) return"
+        },
+        {
+          "section": "D3.1",
+          "line": 18,
+          "quote": "pane,tab,mode:'跟随'"
+        },
+        {
+          "section": "D5.3",
+          "line": 89,
+          "quote": "assert.equal(split.tab,'audit')"
+        }
+      ],
+      "status": "符合",
+      "priority": "中",
+      "expected": "跟随选中节点，保留本窗栏目",
+      "impact": "查代码时能同时看这个节点的讨论。",
+      "action": "切换节点时核对两窗标题与栏目。",
+      "retest": "另开工程、讨论两窗，在主图点「固定位置或独立查阅」。两窗都应显示该节点。"
+    },
+    {
+      "claim": "固定窗只发送选择，独立窗不收发选择。两窗都可以收到已保存的内容更新。",
+      "refs": [
+        {
+          "section": "D3.1",
+          "line": 9,
+          "quote": "return mode==='跟随'"
+        },
+        {
+          "section": "D3.1",
+          "line": 10,
+          "quote": "return mode==='跟随' || mode==='固定'"
+        },
+        {
+          "section": "D5.3",
+          "line": 92,
+          "quote": "[[true,true],[true,false],[false,false]]"
+        }
+      ],
+      "status": "符合",
+      "priority": "中",
+      "expected": "固定位置或独立查阅",
+      "impact": "固定窗选中别的节点仍会带动跟随窗。",
+      "action": "需要完全隔离选中操作时用独立模式。",
+      "retest": "将工程窗固定、讨论窗设为独立。主图切到另一条规则，两窗应留在原节点。"
+    },
+    {
+      "claim": "按节点保存后可以重开组合。单次开窗被拦截时会切回完整工作台，组合恢复受阻时可以逐窗选择。",
+      "refs": [
+        {
+          "section": "D4.1",
+          "line": 50,
+          "quote": "use({...state,surface:graph?'map':state.surface,tab:graph?state.tab:tab})"
+        },
+        {
+          "section": "D4.3",
+          "line": 102,
+          "quote": "sync.restore(rest)"
+        },
+        {
+          "section": "D4.3",
+          "line": 107,
+          "quote": "action(describe(s),()=>use(s)"
+        }
+      ],
+      "status": "符合",
+      "priority": "中",
+      "expected": "恢复窗口组合，拦截时在本页切换",
+      "impact": "浏览器可能限制同一次操作打开的窗口数。",
+      "action": "保存前核对连接数。恢复不全时在分窗菜单点窗口名称。",
+      "retest": "保存三窗，关闭两窗，换一个节点再恢复。随后模拟禁止弹窗，点「讨论 ↗」应在本页打开讨论。"
+    }
+  ],
+  "gaps": [
+    "未在多块实体显示器上核对窗口坐标。浏览器可调整位置和尺寸。",
+    "本次检查限同一浏览器、同一来源。独立窗口仍使用同一份脑图数据。"
+  ],
+  "next": "在日常浏览器按上述步骤复验，把通过或偏差记录在各条规则上。"
+}

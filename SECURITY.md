@@ -6,6 +6,14 @@ Contact [agent@stapleport.com](mailto:agent@stapleport.com) with “Mindmap secu
 
 Keep vulnerabilities out of public issues and pull requests until a fix or disclosure plan is agreed. Never send credentials, private keys, real workspaces or unredacted logs. If a secret was exposed, revoke or rotate it at its source.
 
+## GitHub sign-in
+
+The [viewer](https://mindmap.stapleport.com/git.html) uses a [GitHub App](https://github.com/apps/stapleport-mindmap) with Contents read, Issues write and Metadata read. Choose **Only select repositories** and grant access only to a dedicated data repository. Granting access covers the whole repository. If you chose all repositories, narrow the installation on GitHub. The picker skips such installations, but that alone cannot revoke a grant. Manage installations and authorized apps in [GitHub settings](https://github.com/settings/applications).
+
+The browser stores a one-use login state and PKCE verifier in the current tab's session storage. The viewer accepts them for ten minutes and removes them when it handles a callback. A same-origin Worker exchanges the authorization code with GitHub. It handles the short-lived user token in transit, returns only that token to the viewer and discards the refresh token. The browser keeps the access token in memory and calls GitHub directly for repository data and Issues. Reloading clears the viewer session. To revoke access, use GitHub settings.
+
+Static copies support manual tokens. To host sign-in, register your own GitHub App with the permissions above, expiring user tokens, no webhook and an exact callback of `https://your-host.example/git.html`. Set your Worker name, domain, `SITE_ORIGIN` without a trailing slash, public `GITHUB_CLIENT_ID` and `GITHUB_APP_SLUG` in your deployment configuration. Set `GITHUB_CLIENT_SECRET` through Worker secrets. Build the public assets with `npm run build` and serve them together with `github-login.mjs`. Keep request bodies, authorization codes, tokens and callback query strings out of logs. Never bundle secrets with assets. See [GitHub's user authorization guide](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app).
+
 ## Protect project data
 
 - **Browser** — The public workbench stores edits in this browser and exchanges projects through JSON packages. It does not request folder access or read folder lists saved by older versions. Use a trusted origin and profile. Export work before clearing storage or switching devices.

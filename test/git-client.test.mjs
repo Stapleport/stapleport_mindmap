@@ -1,10 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { github } from '../git-client.ts'
+import { github, repositories } from '../git-client.ts'
 
 const repo = 'example-team/map_demo'
 const base = 'https://api.github.com/repos/'+repo
 const token = 'github_pat_fixture'
+const loginToken = 'ghu_fixture'
+const installationsURL = 'https://api.github.com/user/installations'
+const installation = {id:42,repository_selection:'selected',permissions:{contents:'read',issues:'write'},suspended_at:null}
 const metadata = {full_name:repo.toUpperCase(),private:true,visibility:'private',has_issues:true}
 const sha = '0123456789abcdef'.repeat(2)+'01234567'
 const head = (ref='main')=>({ref:'refs/heads/'+ref,object:{type:'commit',sha}})
@@ -20,6 +23,110 @@ function mock(t,...results) {
   })
   return calls
 }
+
+function nextPage(data) {
+  return Response.json(data,{headers:{Link:'<https://other.invalid/stolen>; rel="next"'}})
+}
+
+test('登录后分页查看获授权的安装和仓库，不跟随返回的地址或读取项目内容',async t=>{
+  const first = {...installation,repositories_url:'https://other.invalid/stolen'}
+  const calls = mock(t,
+    nextPage({installations:[first]}),
+    {installations:[first,{...installation,id:61}]},
+    nextPage({repositories:[metadata]}),
+    {repositories:[{...metadata,full_name:repo},{...metadata,full_name:'example-team/another'}]},
+    {repositories:[{...metadata,full_name:'other/map',permissions:{pull:true,push:false}}]})
+  assert.deepEqual(await repositories(loginToken),[metadata.full_name,'example-team/another','other/map'])
+  assert.deepEqual(calls.map(c=>c.url),[
+    '?per_page=100&page=1','?per_page=100&page=2',
+    '/42/repositories?per_page=100&page=1','/42/repositories?per_page=100&page=2',
+    '/61/repositories?per_page=100&page=1'
+  ].map(path=>installationsURL+path))
+  for (const c of calls) {
+    assert.equal(c.method,'GET')
+    assert.equal(c.body,undefined)
+    assert.equal(c.credentials,'omit')
+    assert.equal(c.referrerPolicy,'no-referrer')
+    assert.equal(c.redirect,'error')
+    assert.equal(c.cache,'no-store')
+    assert.ok(c.signal instanceof AbortSignal)
+    assert.deepEqual(c.headers,{Authorization:'Bearer '+loginToken,Accept:'application/vnd.github+json'})
+  }
+})
+
+test('仓库选择只接受 GitHub App 用户登录令牌，其他凭据不联网',async t=>{
+  const calls = mock(t)
+  for (const invalid of [undefined,null,{},token,'gho_fixture','ghp_fixture','ghs_fixture','','ghu_','ghu_fake\nHeader: x','ghu_fake?x']) {
+    await assert.rejects(repositories(invalid),/登录令牌/)
+  }
+  assert.equal(calls.length,0)
+})
+
+test('跳过全部仓库授权、无效编号、暂停及权限不匹配的安装，空列表不发后续请求',async t=>{
+  const invalid = [
+    {repository_selection:'all'},{repository_selection:undefined},{suspended_at:'2026-01-01'},{suspended_by:{}},
+    {permissions:null},{permissions:{issues:'write'}},{permissions:{contents:'write',issues:'write'}},
+    {permissions:{contents:'read',issues:'read'}},{permissions:{contents:'read'}},
+    ...[0,-1,1.2,Number.MAX_SAFE_INTEGER+1,'1','../3','4?x=2'].map(id=>({id}))
+  ]
+  const calls = mock(t,{installations:[]},{installations:[null,...invalid.map(changes=>({...installation,...changes}))]},
+    {installations:[installation]},{repositories:[]})
+  for (let i=0;i<3;i++) assert.deepEqual(await repositories(loginToken),[])
+  assert.equal(calls.length,4)
+  assert.equal(calls.filter(c=>c.url.includes('/repositories')).length,1)
+})
+
+test('仅返回合法且可用的私库名，排除已归档、停用、禁用 Issues 或缺少读取权限的仓库',async t=>{
+  const invalid = [
+    {private:false},{private:undefined},{visibility:'internal'},{visibility:'public'},{has_issues:false},{has_issues:undefined},
+    {archived:true},{disabled:true},{permissions:{pull:false}},
+    ...['invalid','owner/..','x/y?ref=main','a/b#ref','a/%2e%2e','a/'+loginToken,null].map(full_name=>({full_name}))
+  ]
+  const calls = mock(t,{installations:[installation]},{repositories:[
+    null,...invalid.map(changes=>({...metadata,...changes})),
+    {...metadata,full_name:'team/ok',archived:false,disabled:false}
+  ]})
+  assert.deepEqual(await repositories(loginToken),['team/ok'])
+  assert.equal(calls.length,2)
+})
+
+test('仓库发现拒绝重定向、错误响应、无效列表和超大响应，不回显令牌或私库名',async t=>{
+  const secret = loginToken+' '+repo
+  const redirect = Response.json({installations:[]})
+  Object.defineProperty(redirect,'url',{value:'https://other.invalid/'+loginToken})
+  const oversized = new Response(secret,{headers:{'content-length':String(16*1024*1024+1)}})
+  const calls = mock(t,redirect,Error(secret),new Response(secret,{status:401}),new Response(secret),oversized,
+    {installations:secret},{installations:[installation]},{repositories:secret},{installations:Array(101).fill(installation)},
+    {installations:[installation]},nextPage({repositories:[metadata]}),new Response(secret,{status:403}))
+  for (const expected of [/重定向/,/连接/,/401/,/JSON/,/16 MB/,/列表无效/,/列表无效/,/列表无效/,/403/]) {
+    await assert.rejects(repositories(loginToken),error=>{
+      assert.match(error.message,expected)
+      assert.ok(!error.stack.includes(loginToken) && !error.stack.toLowerCase().includes(repo))
+      return true
+    })
+  }
+  assert.equal(calls.length,12)
+})
+
+test('安装和仓库共用分页上限，仓库数量包括过滤前与重复的记录',async t=>{
+  const calls = mock(t,
+    ...Array.from({length:18},()=>nextPage({installations:[installation]})),
+    {installations:[installation]},nextPage({repositories:[metadata]}),
+    {installations:[installation]},...Array.from({length:10},()=>nextPage({repositories:Array(100).fill(metadata)})),
+    {repositories:[{...metadata,private:false}]})
+  await assert.rejects(repositories(loginToken),/20 页/)
+  assert.equal(calls.length,20)
+  await assert.rejects(repositories(loginToken),/1000 个/)
+  assert.equal(calls.length,32)
+})
+
+test('翻页时仓库授权扩大到全部，整批停止并丢弃前页结果',async t=>{
+  const calls = mock(t,{installations:[installation]},
+    nextPage({repository_selection:'selected',repositories:[metadata]}),
+    nextPage({repository_selection:'all',repositories:[metadata]}))
+  await assert.rejects(repositories(loginToken),/授权范围已变化/)
+  assert.equal(calls.length,3)
+})
 
 test('无初始化请求，主分支和候选分支都先取提交，再按 SHA 读取根目录工程包',async t=>{
   const workspace = {title:'临时工程'}
@@ -77,7 +184,7 @@ test('拒绝错误分支、标签和畸形提交，不尝试读取工作区',asy
 test('Issues 包含已关闭项并过滤 PR，翻页仅构造当前仓库地址',async t=>{
   const issue = {title:'建议',number:3,body:null,state:'open'}
   const closed = {title:'完成',number:1,body:'说明',state:'closed'}
-  const first = Response.json([{...issue,user:{}},{number:2,pull_request:{}}],{headers:{Link:'<https://other.invalid/stolen>; rel="next"'}})
+  const first = nextPage([{...issue,user:{}},{number:2,pull_request:{}}])
   const calls = mock(t,metadata,first,[closed])
   assert.deepEqual(await github(repo,'ghs_fixture').issues(),[{...issue,body:''},closed])
   assert.deepEqual(calls.map(c=>c.url),[base,...[1,2].map(page=>base+'/issues?state=all&per_page=100&page='+page)])

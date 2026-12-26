@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://api.github.com; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>私有仓库 · Stapleport Mindmap</title>
   <link rel="icon" href="/logo.png">
   <link rel="stylesheet" href="/git.css">
@@ -20,19 +20,45 @@
     </div>
   </header>
   <section id="welcome">
-    <form id="login" autocomplete="off">
+    <div id="login">
       <div class="kicker"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>GitHub 私有仓库</div>
-      <h1>只读打开工程包</h1>
-      <p>从 main 读取 <code>project.workspace.json</code>。在节点上发起 Issue，查看 Agent 的提案并回复。</p>
-      <label for="repo">仓库</label>
-      <input id="repo" required placeholder="your-team/design-maps" autocapitalize="off" spellcheck="false" autocomplete="off">
-      <label for="token">细粒度访问令牌<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">在 GitHub 创建 ↗</a></label>
-      <input id="token" required type="password" placeholder="仅本次打开有效" autocomplete="off">
-      <p class="help">只选这个仓库，Contents 设为只读。需要发起或回复 Issue 时，再给 Issues 读写权限。</p>
-      <button class="primary" id="connect" type="submit">连接并读取</button>
-      <div id="error" role="alert"></div>
-      <p class="privacy">此页直接连接 GitHub。令牌只保留在当前页面内存中，刷新后需重新输入。</p>
-    </form>
+      <h1>打开你的脑图工程</h1>
+      <div id="start">
+        <p>只读查看工程包，选中节点就能向你的 Agent 发起 Issue。</p>
+        <button class="primary" id="sign-in">使用 GitHub 登录</button>
+        <p class="help">首次使用时，请在 GitHub 选择「Only select repositories」，只勾选脑图专用私库。Contents 只读，Issues 读写。</p>
+        <details id="advanced">
+          <summary>使用细粒度令牌连接</summary>
+          <form id="manual" autocomplete="off">
+            <label for="repo">仓库</label>
+            <input id="repo" required placeholder="your-team/design-maps" autocapitalize="off" spellcheck="false" autocomplete="off">
+            <label for="token">细粒度访问令牌<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">在 GitHub 创建 ↗</a></label>
+            <input id="token" required type="password" placeholder="仅本次打开有效" autocomplete="off">
+            <p class="help">只选这个仓库，Contents 设为只读。需要发起或回复 Issue 时，再给 Issues 读写权限。</p>
+            <button class="primary" id="connect" type="submit">连接并读取</button>
+          </form>
+        </details>
+      </div>
+      <div id="picker" hidden>
+        <p>工程包应放在仓库 main 分支的根目录，文件名为 <code>project.workspace.json</code>。</p>
+        <div id="choices" hidden>
+          <label for="repositories">选择脑图仓库</label>
+          <select id="repositories" autocomplete="off"></select>
+          <button class="primary" id="open">打开工程</button>
+        </div>
+        <div id="empty" hidden>
+          <strong>还没有可用的私库</strong>
+          <p>在 GitHub 安装应用，选「Only select repositories」，只勾选启用 Issues 的脑图私库。完成后回到这里刷新。</p>
+        </div>
+        <div class="row">
+          <a id="install" target="_blank" rel="noopener noreferrer">安装或调整授权 ↗</a>
+          <button id="rescan">刷新仓库</button>
+          <button id="leave">退出</button>
+        </div>
+      </div>
+      <div id="error" role="status"></div>
+      <p class="privacy">站点仅协助登录，浏览器直接向 GitHub 读取工程、发送留言。刷新或断开后需重新连接。</p>
+    </div>
   </section>
   <section id="reader" hidden>
     <aside id="library">
@@ -50,7 +76,7 @@
       <div id="details"></div>
       <label for="message">给 Agent 留言</label>
       <textarea id="message" maxlength="2000" rows="3" placeholder="你想讨论或调整这个节点的什么内容？"></textarea>
-      <p class="help">将图和节点编号、主分支版本及留言发到当前私库。</p>
+      <p class="help">将图和节点编号、主分支版本及留言发到当前私库。由你接入的 Agent 读取和处理。</p>
       <button id="send" class="primary">发起 Issue</button>
       <div class="split"><strong>节点 Issues</strong><button id="reload">刷新列表</button></div>
       <div id="requests"></div>

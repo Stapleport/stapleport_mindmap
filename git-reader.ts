@@ -1,4 +1,5 @@
-import {github} from './git-client.ts'
+import {github,repositories} from './git-client.ts'
+import {finishSignIn,signIn} from './git-login.ts'
 import {compare,parseRequest,project,requestFor,review,type Decision,type Project,type Request} from './git-review.ts'
 import {item,root,pathOf,type Board,type Item} from './src/core/board/desk-data.ts'
 import {keyOf} from './src/core/board/workspace.ts'
@@ -8,7 +9,10 @@ import {focusLayout} from './src/mod/reading/canvas/focus.ts'
 import {canvas,interact,measure,paint,type View} from './src/mod/reading/canvas/paint.ts'
 import './src/mod/reading/canvas/graph.css'
 
+const callback = new URLSearchParams(location.search)
+if (location.search || location.hash) history.replaceState(null,'',location.pathname)
 const repo = el<HTMLInputElement>('#repo'), token = el<HTMLInputElement>('#token')
+const picker = el('#picker'), choices = el<HTMLSelectElement>('#repositories')
 const maps = el<HTMLSelectElement>('#maps'), query = el<HTMLInputElement>('#query')
 const message = el<HTMLTextAreaElement>('#message'), feedback = el<HTMLTextAreaElement>('#feedback')
 const reader = el('#reader'), panel = el('#panel'), status = el('#status')
@@ -18,6 +22,7 @@ let api:ReturnType<typeof github>, main:Project, board:Board, node:Item, book:Re
 let issues:Awaited<ReturnType<typeof api.issues>> = []
 let candidate:{number:number,request:Request,diff:ReturnType<typeof compare>}|undefined
 let busy = false
+let granted:string[] = [], loginToken = '', repository = ''
 const draft = new Map<string,string>()
 const draftKey = ()=>JSON.stringify([main.sha,keyOf(board),node.id])
 message.oninput = ()=>draft.set(draftKey(),message.value)
@@ -136,7 +141,7 @@ function renderIssues() {
     if (!req || req.map!==keyOf(board) || req.node!==node.id) continue
     const row = document.createElement('article')
     const link = document.createElement('a')
-    link.href = 'https://github.com/'+repo.value+'/issues/'+issue.number
+    link.href = 'https://github.com/'+repository+'/issues/'+issue.number
     link.target = '_blank'
     link.rel = 'noreferrer noopener'
     link.textContent = '#'+issue.number+' · '+(issue.state==='closed'?'已关闭':'进行中')+' ↗'
@@ -174,18 +179,20 @@ async function loadIssues(result:string) {
     notify(result+' · Issues 未刷新。'+(e instanceof Error?e.message:''),true)
   }
 }
-async function refresh(client:ReturnType<typeof github>) {
+async function refresh(client:ReturnType<typeof github>,name=repository) {
   const snapshot = project(await client.read())
   const target = snapshot.boards.get(maps.value) ?? snapshot.boards.get(snapshot.data.root)!
   const id = maps.value===keyOf(target) ? node?.id : undefined
   main = snapshot
   api = client
+  repository = name
+  clearLogin()
   issues = []
   el('#welcome').hidden = el('#back').hidden = true
   reader.hidden = el('#session').hidden = status.hidden = false
   maps.replaceChildren(...Array.from(main.boards,([key,b])=>new Option(root(b).label,key)))
   el('#total').textContent = main.boards.size+' 张'
-  el('#project').textContent = repo.value
+  el('#project').textContent = repository
   el('#version').textContent = 'main · '+main.sha.slice(0,8)
   select(target,id)
   notify('已读取主分支 · 正在读取 Issues…')
@@ -231,19 +238,55 @@ el('#send').onclick = ()=>run(async()=>{
 })
 el('#reload').onclick = ()=>run(()=>loadIssues('已刷新 Issues'))
 el('#sync').onclick = ()=>run(()=>refresh(api))
-el('#login').onsubmit = e=>{
+function clearLogin() {
+  loginToken = repo.value = token.value = ''
+  choices.replaceChildren()
+  granted = []
+  picker.hidden = true
+  el('#start').hidden = false
+}
+async function discover() {
+  granted = []
+  choices.replaceChildren()
+  el('#choices').hidden = el('#empty').hidden = true
+  granted = await repositories(loginToken)
+  choices.replaceChildren(...granted.map(name=>new Option(name,name)))
+  el('#choices').hidden = !granted.length
+  el('#empty').hidden = !!granted.length
+  notify('')
+}
+el('#sign-in').onclick = ()=>run(async()=>{
+  token.value = ''
+  await signIn()
+})
+el('#rescan').onclick = ()=>run(discover)
+el('#open').onclick = ()=>run(async()=>{
+  const name = choices.value
+  if (!granted.includes(name)) throw Error('请从授权列表中选择仓库')
+  await refresh(github(name,loginToken),name)
+})
+el('#manual').onsubmit = e=>{
   e.preventDefault()
   run(async()=>{
-    repo.value = repo.value.trim()
+    const name = repo.value.trim()
     const secret = token.value.trim()
     token.value = ''
-    await refresh(github(repo.value,secret))
+    await refresh(github(name,secret),name)
   })
 }
-el('#disconnect').onclick = ()=>location.replace('./git.html')
+el('#leave').onclick = el('#disconnect').onclick = ()=>location.replace(location.pathname)
 window.addEventListener('pagehide',()=>{
-  token.value = message.value = feedback.value = ''
+  clearLogin()
+  message.value = feedback.value = ''
   draft.clear()
   reader.hidden = el('#session').hidden = status.hidden = true
 })
 window.addEventListener('pageshow',e=>{ if (e.persisted) location.reload() })
+if (callback.has('code') || callback.has('error') || callback.has('state')) run(async()=>{
+  const session = await finishSignIn(callback)
+  loginToken = session.token
+  el<HTMLAnchorElement>('#install').href = session.install
+  el('#start').hidden = true
+  picker.hidden = false
+  await discover()
+})

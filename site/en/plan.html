@@ -44,7 +44,7 @@
   "headline": "Developer guide for mind maps, CLI and MCP | Stapleport Mindmap",
   "about": {
     "@type": "SoftwareApplication",
-    "softwareVersion": "2.2.0",
+    "softwareVersion": "2.3.0",
     "name": "Stapleport Mindmap",
     "url": "https://mindmap.stapleport.com/en/"
   }
@@ -63,7 +63,7 @@
   </header>
   <main class="manual">
     <article>
-      <div class="kicker">DEVELOPER GUIDE / v2.2.0</div>
+      <div class="kicker">DEVELOPER GUIDE / v2.3.0</div>
       <h1 id="guide">A developer’s guide to Stapleport Mindmap</h1>
       <p class="lead">Link a requirement to its implementation and tests, then review a proposed edit. The workbench uses Simplified Chinese.</p>
       <h2 id="project">Create a project and save a copy</h2>
@@ -85,10 +85,10 @@ node workspace.mjs project.workspace.json map.resolve '{"q":"Save draft"}'</code
 mcp</code></pre>
       <p>Only share an authorized project copy. Ask the agent to locate a node with <code>map_resolve</code> and follow <code>SKILL.md</code> to create a separate <code>*.review.json</code> file. In the original project, select 工程工作区 → 接收 AI 结果. Verify the node, original text and base revision before accepting or rejecting the edit.</p>
       <h2 id="github">Review a private project with GitHub Issues</h2>
-      <p>Put <code>project.workspace.json</code> at the root of main in a dedicated private repository with Issues enabled. Open the <a href="/git.html">read-only viewer</a> with Contents read for this repository only. To send requests and reviews, grant Issues write. The <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.2.0/AGENT-GUIDE.md#private-github-projects">agent</a> prepares a separate proposal commit. Decisions are posted as comments.</p>
+      <p>Put <code>project.workspace.json</code> at the root of main in a dedicated private repository with Issues enabled. Sign in with GitHub in the <a href="/git.html">viewer</a>. Install the app using “Only select repositories” for the data repository. It requests Contents read and Issues write. Refresh the list to open the project. The <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.3.0/AGENT-GUIDE.md#private-github-projects">agent</a> prepares a separate proposal commit. Decisions are posted as comments.</p>
       <h2 id="ssh">Open a remote project from the desktop</h2>
-      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.2.0">v2.2.0 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
-      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.2.0/README.md#use-a-project-directory">import and backup instructions</a>.</p>
+      <p>Install Node.js 24 and the <a href="https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.0">v2.3.0 source</a> on your remote host. In a local terminal, verify the SSH host key and confirm that your key or SSH agent works without prompting.</p>
+      <p>Open the <a href="https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0">desktop client</a>. Enter your system SSH alias, the absolute path to an existing project and the remote Mindmap source root. For example, enter <code>work</code>, <code>/home/dev/my-app</code> and <code>/opt/stapleport_mindmap</code>. Select 打开工作台. The client creates or validates <code>.mindmap/</code> in the project over SSH. No workbench service or connection code is needed. See <a href="https://github.com/Stapleport/stapleport_mindmap/blob/v2.3.0/README.md#use-a-project-directory">import and backup instructions</a>.</p>
       <h2 id="explore">Explore a draft conflict in an example map</h2>
       <p>Choose 示例工程 (Example project) in the top bar to explore nine built-in maps or revisit your previous edits to them. The links below open specific examples directly.</p>
       <p>Two windows are editing a draft. When one saves, the other has a stale revision. <a href="/desk.html?board=small">Open the example</a>, select 双窗冲突 (two-window conflict) at the bottom and click the verdict to find the rule that changed it.</p>

@@ -37,7 +37,16 @@ button { cursor:pointer; border:0; border-radius:7px; padding:7px 12px; backgrou
 button:hover { background:#e0e4fa }
 button.primary { background:var(--mint); color:white }
 button.primary:hover { background:#3532ac }
-#connect { width:100%; padding:11px; margin-top:9px; font-weight:600 }
+#login { min-width:0; overflow-wrap:anywhere }
+#login button.primary { width:100%; padding:11px; margin-top:15px; font-weight:600 }
+#login #sign-in { margin:22px 0 4px; background:var(--ink); font-size:15px }
+#login #sign-in:hover { background:var(--mint) }
+#login summary { color:var(--mint); cursor:pointer; width:fit-content; margin-top:16px }
+#login .row { flex-wrap:wrap; margin-top:18px; font-size:13px }
+#install { margin-right:auto }
+#empty { margin:20px 0; padding:14px; border-radius:10px; background:#f6f8fd }
+#empty p { margin-bottom:0 }
+#login[inert] button { opacity:.65 }
 #reader { min-height:0; display:grid; grid-template-columns:clamp(220px,19vw,305px) minmax(0,1fr) clamp(295px,24vw,390px); flex:1 }
 body:has(#reader:not([hidden])) { height:100dvh }
 aside { background:white; min-width:0; padding:18px; overflow:auto; overflow-wrap:anywhere }

@@ -1,4 +1,5 @@
 const limit = 16*1024*1024
+const api = 'https://api.github.com'
 const workspacePath = '/contents/project.workspace.json?ref='
 type Issue = {number:number,title:string,body:string,state:string}
 type Post = {path:'/issues',data:{title:string,body:string}}
@@ -6,6 +7,14 @@ type Post = {path:'/issues',data:{title:string,body:string}}
 
 function record(value:unknown):value is Record<string,unknown> {
   return typeof value==='object' && value!==null && !Array.isArray(value)
+}
+
+function repositoryName(value:unknown):value is string {
+  return typeof value==='string' && /^(?=.{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i.test(value)
+}
+
+function privateWithIssues(repo:Record<string,unknown>) {
+  return repo.private===true && (repo.visibility===undefined || repo.visibility==='private') && repo.has_issues===true
 }
 
 function issueNumber(value:unknown):number {
@@ -40,14 +49,8 @@ async function readJSON(response:Response):Promise<unknown> {
   throw sizeError
 }
 
-export function github(repo:string,token:string) {
-  if (typeof repo!=='string' || !/^(?=.{1,39}\/)[a-z\d]+(?:-[a-z\d]+)*\/(?!\.{1,2}$)[a-z\d._-]{1,100}$/i.test(repo))
-    throw Error('请输入 owner/name 格式的 GitHub 仓库名')
-  if (typeof token!=='string' || !/^(?:github_pat_|ghs_|ghu_)[\w.~+\/-]+={0,2}$/.test(token) || repo.includes(token))
-    throw Error('请使用 GitHub 细粒度个人访问令牌或 GitHub App 短期令牌')
-  const base = 'https://api.github.com/repos/'+repo
-
-  async function request(route:string|Post) {
+function requester(base:string,token:string) {
+  return async function request(route:string|Post) {
     const post = typeof route!=='string'
     const path = post ? route.path : route
     const url = base+path
@@ -76,14 +79,68 @@ export function github(repo:string,token:string) {
     }
     return {data:await readJSON(response),next:/\brel="next"/.test(response.headers.get('link') ?? '')}
   }
+}
+
+export async function repositories(token:string):Promise<string[]> {
+  if (typeof token!=='string' || !/^ghu_[\w.~+\/-]+={0,2}$/.test(token))
+    throw Error('请使用 GitHub App 用户登录令牌')
+  const request = requester(api+'/user/installations',token)
+  const installations = new Set<number>()
+  const names = new Map<string,string>()
+  let pages = 0, count = 0
+
+  async function* entries(id?:number) {
+    const path = id===undefined ? '' : '/'+id+'/repositories'
+    const field = id===undefined ? 'installations' : 'repositories'
+    for (let page=1;;page++) {
+      if (++pages>20) throw Error('GitHub 安装或仓库列表超过 20 页，请缩小授权范围')
+      const {data,next} = await request(path+'?per_page=100&page='+page)
+      if (!record(data)) throw Error('GitHub 返回的安装或仓库列表无效')
+      const items = data[field]
+      if (!Array.isArray(items) || items.length>100) throw Error('GitHub 返回的安装或仓库列表无效')
+      if (id!==undefined) {
+        if (data.repository_selection!==undefined && data.repository_selection!=='selected')
+          throw Error('仓库授权范围已变化，请只授权选定的仓库')
+        count+=items.length
+        if (count>1000) throw Error('GitHub 仓库超过 1000 个，请缩小授权范围')
+      }
+      for (const item of items) if (record(item)) yield item
+      if (!next) return
+    }
+  }
+
+  for await (const item of entries()) {
+    const {id,permissions} = item
+    if (typeof id!=='number' || !Number.isSafeInteger(id) || id<1 || item.repository_selection!=='selected'
+      || item.suspended_at!=null || item.suspended_by!=null || !record(permissions)
+      || permissions.contents!=='read' || permissions.issues!=='write') continue
+    installations.add(id)
+  }
+  for (const id of installations) {
+    for await (const item of entries(id)) {
+      const name = item.full_name
+      if (!repositoryName(name) || name.includes(token) || !privateWithIssues(item)
+        || item.archived || item.disabled || record(item.permissions) && item.permissions.pull===false) continue
+      const key = name.toLowerCase()
+      if (!names.has(key)) names.set(key,name)
+    }
+  }
+  return [...names.values()]
+}
+
+export function github(repo:string,token:string) {
+  if (!repositoryName(repo)) throw Error('请输入 owner/name 格式的 GitHub 仓库名')
+  if (typeof token!=='string' || !/^(?:github_pat_|ghs_|ghu_)[\w.~+\/-]+={0,2}$/.test(token) || repo.includes(token))
+    throw Error('请使用 GitHub 细粒度个人访问令牌或 GitHub App 短期令牌')
+  const base = api+'/repos/'+repo
+  const request = requester(base,token)
 
   let repositoryId:unknown
   async function checkRepository() {
     const {data} = await request('')
     if (!record(data) || typeof data.full_name!=='string' || data.full_name.toLowerCase()!==repo.toLowerCase())
       throw Error('GitHub 返回的仓库名称不匹配')
-    if (data.private!==true || data.visibility!==undefined && data.visibility!=='private' || data.has_issues!==true)
-      throw Error('请使用已启用 Issues 的私有仓库')
+    if (!privateWithIssues(data)) throw Error('请使用已启用 Issues 的私有仓库')
     if (repositoryId!==undefined && repositoryId!==data.id) throw Error('仓库身份已变化，请断开重连')
     repositoryId = data.id
   }

@@ -1,4 +1,3 @@
-// Each check has a stable node id and a concrete code entry point.
 export type Check = [id:string, label:string, file:string, symbol:string]
 export type Verification = { result:'通过'|'偏差', note:string, label:string, sources:Record<string,string> }
 export type Module = {
@@ -95,9 +94,9 @@ export const modules:Module[] = [
       ...src('shared/ui','navigation'),'src/core/board/maps.json','src/mod/delivery/map-findings.json','src/mod/delivery/reader.css',
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
-      'git.html','git-reader.ts','git-review.ts','git-client.ts','issue-agent.mjs',
+      'git.html','git-reader.ts','git-review.ts','git-client.ts','git-login.ts','github-login.mjs','issue-agent.mjs',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
-    tests:tests('environment git-client git-review issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
+    tests:tests('environment git-client git-review git-login github-login issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },
   {
     id:'windows', label:'多窗口对照（本机 bk）', goal:'本机开启分窗后，怎样跟随同一节点并保留各自的视野？',
@@ -129,7 +128,6 @@ export const modules:Module[] = [
     tests:tests('audit map-reviews'), design:purpose+'2/0'
   }
 ]
-// The same core file can implement a shared contract and serve multiple features.
 const shared = (...dirs:string[]) => [...new Set(modules.flatMap(m=>m.files))].filter(f=>dirs.some(d=>f.startsWith(d)))
 export const architecture:Module[] = [
   {
@@ -229,14 +227,11 @@ export function projectDirectory(id:string) {
 export function peers(id:string) {
   return ties.filter(([a,b])=>id===a || id===b).map(([a,b,why])=>({id:id===a?b:a,why}))
 }
-// Keep the current requirement for shared implementations when it matches.
-// Files without a registered function take the reader to their owning module.
 export function fileTarget(path:string, current?:string) {
   const links = relationsFor(undefined,path)
   const match = links.find(b=>b.id===current) ?? links.find(({module:m})=>m.id===current || m.checks.some(c=>c[0]===current))
   return (match ?? links[0])?.id
 }
-// A file may serve several modules. Never infer a function link from ownership alone.
 export function relationsFor(moduleId?:string, file?:string) {
   const owners = file || moduleId==='root' ? scopes : !moduleId || moduleId==='business' ? modules :
     moduleId==='architecture' ? architecture : scopes.filter(m=>m.id===moduleId)
@@ -302,7 +297,6 @@ export const descriptions:Record<string,string> = {
   loadReview:'按导入时的原图核对报告中的引文。',
   buildIndex:'构建时从当前文件重新生成工程索引。'
 }
-// Do not describe a personal rewrite as if it were the built-in rule.
 export function ruleGuide(id:string,label:string) {
   for (const m of scopes) {
     const rule = m.checks.find(c=>c[0]===id && c[1]===label)
@@ -330,8 +324,6 @@ export const hasBuiltinIndex = (board:{id:string}) => board.id==='v2'
 export const linkedMaps = ['v2',purposeMap,viewMap]
 type Destination = {board:string,selected:string}
 
-// Each row binds an iteration item to source paths. Keep the imported IDs even
-// when presentation-only ancestors are omitted. More specific paths win.
 const relations:Record<string,string[]> = {
   root:[purposeMap+'&node=0',viewMap+'&node=0'],
   architecture:[purpose+'1'], business:[purpose+'2'],

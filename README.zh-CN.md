@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.2.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.2.0) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.3.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.3.0) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -25,10 +25,12 @@
 ## 从 GitHub 私库只读打开
 
 1. 把检查过的工程包命名为 `project.workspace.json`，放在独立私有仓库的 main 分支根目录，启用 Issues。只跟踪工程包和可选的 `.gitignore`。现有工作台的副本不会自动同步。
-2. 打开[只读页面](https://mindmap.stapleport.com/git.html)，填写 `owner/repo` 和只限该仓库的短期细粒度令牌。Contents 只读。按需给 Issues 只读或读写权限。页面直接请求 GitHub，断开或刷新后需重新输入令牌。普通工作台保持离线。
+2. 打开[只读页面](https://mindmap.stapleport.com/git.html)，点「使用 GitHub 登录」。首次使用点「安装或调整授权」[安装应用](https://github.com/apps/stapleport-mindmap/installations/new)。选「Only select repositories」，只勾选自己的脑图专用私库。应用请求 Contents 只读、Issues 读写、Metadata 只读。组织仓库可能需要管理员批准。回到页面点「刷新仓库」，选择仓库后点「打开工程」。
 3. 切换图、搜索节点或打开引用。选中节点发起 Issue，私库会收到图和节点编号、基准提交及留言。Agent 取件并推送提案后，点「查看提案」。采纳、驳回或讨论会写入评论。工程包由 Agent 按授权更新，点「刷新」读取新版本。
 
-[Agent 工具](AGENT-GUIDE.md#private-github-projects)按需运行，当前每个提案只改一个未锁定且没有待审提案的节点文字。已锁定的节点可以讨论。一次只审阅一个基准版本，main 更新后请重新发起。请阅读[安全说明](SECURITY.md)。
+浏览器直接向 GitHub 读取工程、提交 Issue 和评论。刷新页面或断开后需要重新连接。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。
+
+你的 Agent 需独立连接 GitHub。网页登录不会启动 Agent。[Agent 工具](AGENT-GUIDE.md#private-github-projects)按需运行，当前每个提案只改一个未锁定且没有待审提案的节点文字。已锁定的节点可以讨论。一次只审阅一个基准版本，main 更新后请重新发起。请阅读[安全说明和自托管配置](SECURITY.md#github-sign-in)。
 
 ## 从源码启动
 
@@ -47,7 +49,7 @@ npm run dev
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.2.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.2.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.3.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

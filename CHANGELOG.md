@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+- Sign in with GitHub and choose a private project from selected-repository installations. The viewer reads the package after you open the project. It can post requests and reviews through Issues.
+- A same-origin Worker exchanges an authorization code using PKCE. Repository requests go directly from your browser to GitHub. Static builds retain manual token access.
+- Agents use their own GitHub connections. The offline workbench and [desktop clients at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) are unchanged.
+
 ## 2.2.0
 
 - Open a private GitHub project in the separate read-only viewer. Browse maps, search nodes and follow cross-map links. The original workbench keeps its local storage and package exchange.

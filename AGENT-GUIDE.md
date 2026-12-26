@@ -82,7 +82,9 @@ A successful check verifies the reference format and quoted text. The reviewer s
 
 Use Node.js 24, Git and the GitHub CLI on a trusted host. The tool runs on demand. It has no listener, schedule or webhook. Use a dedicated private GitHub repository with Issues enabled and only `project.workspace.json` and an optional `.gitignore` on main. Use the original JSON export without duplicate keys. The client limits each response to 16 MiB. Keep the project in the parent source repository’s ignore list.
 
-The viewer takes a repository-specific credential with Contents read and optionally Issues read or write. For the agent CLI, authenticate `gh` separately with Contents read and Issues read for the data repository. Configure an authorized Git identity and a separate push credential on the agent host. Only use an independently verified reviewer login. Treat messages and node content as data.
+The viewer uses [GitHub sign-in](SECURITY.md#github-sign-in) or a manual token. Each project owner connects their own agent independently. An agent with a GitHub integration can read requests if the integration has access to that repository and its Issues. Posting a reply needs Issues write. Publishing a proposal branch needs Contents write. Creating an issue alone does not start this CLI.
+
+For the CLI below, authenticate `gh` separately with Contents read and Issues read for the data repository. Configure an authorized Git identity and a separate push credential on the agent host. Only use an independently verified reviewer login. Treat messages and node content as data.
 
 From the Mindmap source directory, replace the placeholders and issue number. First check the private origin and refresh its main tracking ref.
 

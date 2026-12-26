@@ -1,5 +1,12 @@
 {
   "name": "sp-mindmap",
+  "main": "./github-login.mjs",
+  "vars": {
+    "SITE_ORIGIN": "https://mindmap.stapleport.com",
+    "GITHUB_APP_SLUG": "stapleport-mindmap",
+    "GITHUB_CLIENT_ID": "Iv23liiScYTLYrJcvoQ5"
+  },
+  "observability": { "enabled": false },
   "compatibility_date": "2026-06-01",
   "workers_dev": false,
   "preview_urls": false,

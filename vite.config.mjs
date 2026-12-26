@@ -53,6 +53,22 @@ const distribution = {
     for (const [file,source] of tools) server.middlewares.use('/'+file,(_req,res)=>res.end(source))
   }
 }
+// Both transports render the same controls. Only the entry module decides
+// where the project comes from and how a user action is submitted.
+const workbench = {
+  name: 'shared-workbench',
+  transformIndexHtml: {
+    order: 'pre',
+    handler(html) {
+      const slot = '<workbench-shell></workbench-shell>'
+      if (!html.includes(slot)) return
+      const source = readFileSync(root+'desk.html','utf8')
+      const body = source.match(/<body[^>]*>([\s\S]*?)<\/body>/)?.[1]
+      if (!body) throw Error('工作台模板缺失')
+      return html.replace(slot,()=>body)
+    }
+  }
+}
 const pages = {
   name: 'mindmap-public-pages',
   configureServer(server) {
@@ -102,7 +118,7 @@ const host = {
 }
 const agent = {...agentPlugin,apply:(_,env)=>env.command==='serve' && !env.isPreview && env.mode==='bk'}
 export default {
-  plugins: [offline, host, distribution, agent, reader, projects, architecture, loopbackGuard, pages],
+  plugins: [offline, host, workbench, distribution, agent, reader, projects, architecture, loopbackGuard, pages],
   resolve: { alias: { 'virtual:mindmap-tabs.css': tabs } },
   base: './',
   appType: 'mpa',

@@ -13,6 +13,7 @@ export function project(snapshot:Snapshot) {
 export type Project = ReturnType<typeof project>
 
 export function requestFor(baseCommit:string,board:Board,node:string,text:string):Request {
+  if (!item(board,node)) throw Error('请在原图中选择节点再留言')
   const message = text.trim()
   if (!message || message.length>2000) throw Error('请写下 1 到 2000 个字符的说明')
   return {format:'mindmap-request/1',baseCommit,map:keyOf(board),node,message}

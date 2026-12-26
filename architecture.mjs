@@ -14,13 +14,13 @@ export const fingerprint = files => hash(JSON.stringify(files.map(f=>[f.path,f.d
 // Directory ownership and implementation layers are independent constraints.
 const layout = {
   'app/bk': {入口:'tools'},
-  'app': {入口:'main desk trace reader'},
+  'app': {入口:'main desk workbench trace reader'},
   'core/board': {模型:'desk-data', 逻辑:'map-outline preconfirm workspace workspace-api locate', 存取:'desk-store remote'},
   'core/project': {模型:'v2-project rules'},
   'core/audit': {模型:'audit audit-report'},
-  'shared/ui': {逻辑:'palette',界面:'ui controls dialog navigation theme'},
+  'shared/ui': {逻辑:'palette preference',界面:'ui controls dialog navigation theme'},
   'mod/reading': {模型:'tree sample', 逻辑:'library', 界面:'desk-map'},
-  'mod/reading/canvas': {逻辑:'context geometry focus', 界面:'paint picker'},
+  'mod/reading/canvas': {逻辑:'context geometry focus catalog-layout', 界面:'paint picker'},
   'mod/reading/guide': {逻辑:'reading agent-reading', 界面:'question-map'},
   'mod/windows': {模型:'window-layout', 存取:'desk-sync', 界面:'desk-windows'},
   'mod/engineering': {界面:'v2-panel v2-columns studio'},

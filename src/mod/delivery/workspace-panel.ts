@@ -121,6 +121,13 @@ export function attach(a:Controls,boards:Board[]) {
 }
 export function workspaceView(a:Controls,all:Board[],show:boolean) {
   const {board:b,n} = a
+  const attachButton = el<HTMLButtonElement>('#attachMap')
+  attachButton.disabled=!!n.locked
+  attachButton.onclick=()=>attach(a,group(all,b).map(x=>x.id===b.id?b:x))
+  workspaceNavigation(b,n,all,show,go,el('#detail'))
+}
+
+export function workspaceNavigation(b:Board,n:Item,all:Board[],show:boolean,go:(b:Board,id?:string)=>void,panel:HTMLElement,meta?:Workspace) {
   const boards = group(all,b).map(x=>x.id===b.id?b:x)
   const links = edges(boards)
   const key = keyOf(b)
@@ -146,19 +153,15 @@ export function workspaceView(a:Controls,all:Board[],show:boolean) {
     const child = l.kind==='child'
     const title = child ? root(dest).label : label ?? item(dest,l.target)?.label
     const button = action((title??l.map)+' ↗',()=>go(dest,l.target),'card portal')
-    const stats = rollup(boards,links,l.map)
+    const stats = rollup(boards,links,l.map,meta)
     button.append(part('small',child ? stats.maps+' 图 · '+stats.nodes+' 节点 · 待审 '+stats.pending : '引用 · '+root(dest).label))
     return button
   }
   enter.onclick=()=>selected.length===1?go(find(boards,selected[0]!.map),selected[0]!.target):open('打开关联',...selected.map(l=>card(l)))
-  const attachButton = el<HTMLButtonElement>('#attachMap')
-  attachButton.disabled=!!n.locked
-  attachButton.onclick=()=>attach(a,boards)
   if (!show) return
-  const panel = el('#detail')
   const portals = b.items.filter(x=>x.parent===n.id && x.links?.length)
   if (portals.length && !pending(n)) {
-    const stats = rollup(boards,links,key)
+    const stats = rollup(boards,links,key,meta)
     const block = part('div','','cards')
     block.append(caption('分支进展 · '+stats.maps+' 图 · 待审 '+stats.pending+' · 采纳 '+stats.accepted+' · 拒绝 '+stats.rejected))
     for (const l of links.filter(l=>l.from===key && portals.some(x=>x.id===l.node)))
@@ -168,7 +171,10 @@ export function workspaceView(a:Controls,all:Board[],show:boolean) {
       const scope = projectContext(all,b)
       el('#kind').textContent=scope.library?'图集':scope.top.id===b.id?'工程总图':'子图'
       el('#title').textContent=n.label
-      const tasks=descendants(boards,links,key).flatMap(x=>x.items.filter(pending).map(t=>({x,t})))
+      const tasks=descendants(boards,links,key).flatMap(x=>{
+        const ids = new Set(meta?.maps.find(m=>m.id===keyOf(x))?.pending)
+        return x.items.filter(t=>pending(t) || ids.has(t.id)).map(t=>({x,t}))
+      })
       if (tasks.length) {
         panel.append(caption('待审节点 · '+tasks.length),...tasks.slice(0,10).map(({x,t})=>{
           const btn=action(t.label,()=>go(x,t.id),'card')

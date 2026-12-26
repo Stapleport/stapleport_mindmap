@@ -5,6 +5,7 @@ import { visit } from '../../shared/ui/navigation.ts'
 import { portalOutline, readerMap } from './library.ts'
 import { pairedLayout, levelLayout, type Box } from './canvas/geometry.ts'
 import { focusLayout } from './canvas/focus.ts'
+import { catalogLayout } from './canvas/catalog-layout.ts'
 import { canvas, decorate, highlightRelations, connector, interact, measure, paint, type View } from './canvas/paint.ts'
 import { button, el, icon } from '../../shared/ui/ui.ts'
 import { pick } from './canvas/picker.ts'
@@ -16,6 +17,7 @@ type State = View & {
   level: number
   scenario: number
   spacing: number
+  fit: boolean
   frozen?: [number, number]
   folded: Set<string>
 }
@@ -26,17 +28,28 @@ type Exercise = {
   trace: (node:Topic) => void
 }
 
-export function graph(getBoard: () => Board, getId: () => string, getView: () => Camera, choose: (id: string) => void, save: () => void, demo?: Exercise, work?:{enter:(id:string)=>void,boards:()=>Board[]}) {
+type Workspace = {
+  enter: (id: string) => void
+  boards: () => Board[]
+  visit?: (boardId: string, node: string) => void
+  catalog?: () => boolean
+  blocked?: () => boolean
+}
+
+export function graph(getBoard: () => Board, getId: () => string, getView: () => Camera, choose: (id: string) => void, save: () => void, demo?: Exercise, work?: Workspace) {
   const select = (id: string) => el<HTMLSelectElement>('#' + id)
   const btn = (id: string) => el<HTMLButtonElement>('#' + id)
   const guide = el<HTMLDialogElement>('#guide')
   const host = el('#reading')
   let cached = getBoard()
   let camera = getView()
+  let catalog = !!work?.catalog?.()
+  const minZoom = () => catalog ? .4 : .7
+  const maxZoom = () => catalog ? 2 : 1.6
   let previews = new Map<string,{board:string,node:string,title:string}>()
   function load() {
-    const outline = work && portalOutline(cached,work.boards())
-    if (outline) previews = outline.previews
+    const outline = work && !catalog ? portalOutline(cached,work.boards()) : undefined
+    previews = outline?.previews ?? new Map()
     const book = demo?.book ?? outline?.book ?? readerMap(cached)
     const depth = select('depth')
     depth.replaceChildren()
@@ -49,7 +62,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   let book = load()
   function initial(): State {
     return {focus:getId(),zoom:camera.zoom,x:camera.x,y:camera.y,mode:camera.local?'dynamic':'level',
-      level:camera.level ?? 3,scenario:demo?.initial ?? 0,
+      level:camera.level ?? 3,scenario:demo?.initial ?? 0,fit:catalog && camera.zoom===1,
       spacing:camera.spacing ?? 10,frozen:camera.frozen,expanded:new Set(camera.open),folded:new Set(camera.closed)}
   }
   let state = initial()
@@ -79,7 +92,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
         jump.className='jump-map'
         jump.textContent='↗'
         jump.title='打开关联图 · '+n.label
-        jump.onclick=e=>{e.stopPropagation();work.enter(n.id)}
+        jump.onclick=e=>{e.stopPropagation();if (!work.blocked?.()) work.enter(n.id)}
         frame.append(jump)
       }
       if (n && (pending(n) || n.state)) frame.dataset.decision = pending(n) ? '待审' : n.state
@@ -95,7 +108,13 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
     const related = book.index.get(current().links?.[0]?.id ?? '')
     const opts = { ...state, focus: current(), hit: hit(), related, measure, width: w / state.zoom, height: h / state.zoom }
     offset = [(width - w) / 2, (height - h) / 2]
-    boxes = state.mode === 'dynamic' ? focusLayout(opts) : levelLayout(opts, book.root, state.level)
+    if (catalog) {
+      const view = catalogLayout({ ...opts, width: w, height: h }, book.root)
+      boxes = view.boxes
+      state.zoom = view.zoom
+      if (state.mode === 'dynamic') state.expanded = view.expanded
+      zoomControls()
+    } else boxes = state.mode === 'dynamic' ? focusLayout(opts) : levelLayout(opts, book.root, state.level)
     render(animate)
   }
 
@@ -145,9 +164,13 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
       el('#result i').innerHTML = icon(state.scenario ? 'warn' : 'check')
       btn('result').classList.toggle('warn', !!state.scenario)
     }
+    zoomControls()
+  }
+
+  function zoomControls() {
     btn('zoom').textContent = Math.round(state.zoom * 100) + '%'
-    btn('in').disabled = state.zoom >= 1.6
-    btn('out').disabled = state.zoom <= 0.7
+    btn('in').disabled = state.zoom >= maxZoom()
+    btn('out').disabled = state.zoom <= minZoom()
   }
 
   function persist() {
@@ -163,15 +186,22 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   }
 
   function refresh(animate:boolean) {
-    if (cached!==getBoard()) {
-      cached = getBoard()
+    const nextBoard = getBoard(), nextCamera = getView()
+    const nextCatalog = !!work?.catalog?.()
+    if (cached!==nextBoard || catalog!==nextCatalog || camera!==nextCamera) {
+      cached = nextBoard
+      catalog = nextCatalog
       book = load()
       for (const stack of [history,future]) {
         for (let i=stack.length-1;i>=0;i--) if (!book.index.has(stack[i]!.focus)) stack.splice(i,1)
       }
     }
-    if (camera!==getView()) {
-      camera = getView()
+    if (camera!==nextCamera) {
+      cancelAnimationFrame(frame)
+      size = ''
+      boxes = []
+      animate = false
+      camera = nextCamera
       state = initial()
       pins = new Set(camera.pins)
       history.length = future.length = 0
@@ -207,8 +237,9 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   }
 
   function go(t: Topic) {
+    if (work?.blocked?.() || book.index.get(t.id) !== t) return
     const preview=previews.get(t.id)
-    if (preview) return visit(preview.board,preview.node)
+    if (preview) return (work?.visit ?? visit)(preview.board,preview.node)
     if (state.focus !== t.id) remember()
     state.focus = t.id
     resetPan()
@@ -217,10 +248,10 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
     else choose(t.id)
   }
   function reveal(t:Topic) {
-    if (state.mode === 'level') {
+    if (state.mode === 'level' || catalog) {
       for (const n of ancestry(t).slice(0, -1)) {
         state.folded.delete(n.id)
-        if (n.depth + 1 >= state.level) state.expanded.add(n.id)
+        if (state.mode === 'level' && n.depth + 1 >= state.level) state.expanded.add(n.id)
       }
     }
   }
@@ -239,6 +270,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
   }
 
   function toggle(t: Topic, force = false) {
+    if (work?.blocked?.() || book.index.get(t.id) !== t) return
     const collapse = !force && (state.expanded.has(t.id) || (state.mode === 'level' && t.depth + 1 < state.level && !state.folded.has(t.id)))
     remember()
     state.expanded.delete(t.id)
@@ -258,9 +290,12 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
     update()
   }
 
-  function zoom(value: number) {
-    const next = Math.max(0.7, Math.min(1.6, Math.round(value * 10) / 10))
-    if (state.zoom === next) return
+  function zoom(value?: number) {
+    if (work?.blocked?.()) return
+    const fit = catalog && value === undefined
+    const next = Math.max(minZoom(), Math.min(maxZoom(), Math.round((value ?? 1) * 10) / 10))
+    if (state.zoom === next && !fit) return
+    state.fit = fit
     state.zoom = next
     resetPan()
     update()
@@ -314,11 +349,12 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
       state.frozen = state.frozen ? undefined : [canvas.clientWidth, canvas.clientHeight]
       update()
     }
-    btn('zoom').onclick = () => zoom(1)
+    btn('zoom').onclick = () => zoom()
     btn('out').onclick = () => zoom(state.zoom - 0.1)
     btn('in').onclick = () => zoom(state.zoom + 0.1)
     btn('center').onclick = () => {
-      const b = boxes.find(t => t.node === current() && !t.hidden)!
+      const b = boxes.find(t => t.node === current() && !t.hidden)
+      if (!b) return
       state.x = canvas.clientWidth / 2 - offset[0] - b.x * state.zoom
       state.y = canvas.clientHeight / 2 - offset[1] - b.y * state.zoom
       render()
@@ -330,10 +366,12 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
       else await document.documentElement.requestFullscreen()
     }
     interact((b, expand) => {
+      if (work?.blocked?.()) return
       if (b.hidden) pick(book, go, b.hidden, () => toggle(b.node, true))
       else if (expand) toggle(b.node)
       else go(b.node)
     }, (dx, dy) => {
+      if (work?.blocked?.()) return
       state.x += dx
       state.y += dy
       cancelAnimationFrame(frame)
@@ -343,7 +381,7 @@ export function graph(getBoard: () => Board, getId: () => string, getView: () =>
       if (size !== canvas.clientWidth + '/' + canvas.clientHeight) layout()
     }).observe(canvas)
     document.onkeydown = e => {
-      if (document.body.classList.contains('preconfirming') || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return
+      if (work?.blocked?.() || document.body.classList.contains('preconfirming') || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return
       if (!host.hidden && e.key !== '/') return
       if (e.target instanceof HTMLElement && e.target.closest('input,textarea,[contenteditable]')) return
       if (e.target instanceof HTMLSelectElement && e.key.startsWith('Arrow')) return

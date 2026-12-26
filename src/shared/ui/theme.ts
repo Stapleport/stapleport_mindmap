@@ -1,19 +1,13 @@
 import './theme.css'
 import { parseTheme, presets, type Theme } from './palette.ts'
+import { parsePreference, resolveTheme, type Choice, type Settings } from './preference.ts'
 import { button } from './ui.ts'
 
-type Choice = Theme['base'] | 'classic' | 'custom'
-type Settings = { choice: Choice, custom?: Theme }
 const storageKey = 'mindmap.v2.theme.1'
 
 function readSettings(): Settings {
-  try {
-    const { choice, custom } = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
-    const mod = custom ? parseTheme(custom) : undefined
-    if (choice === 'light' || choice === 'dark' || choice === 'classic' || (choice === 'custom' && mod))
-      return { choice, custom:mod }
-  } catch {}
-  return { choice:'light' }
+  try { return parsePreference(localStorage.getItem(storageKey)) }
+  catch { return {} }
 }
 
 function apply(theme?: Theme) {
@@ -38,6 +32,7 @@ function saveFile(theme: Theme) {
 }
 
 export function mountTheme(host: Element) {
+  const system = window.matchMedia('(prefers-color-scheme: dark)')
   let settings = readSettings()
   const picker = document.createElement('dialog')
   picker.id = 'themePicker'
@@ -65,28 +60,27 @@ export function mountTheme(host: Element) {
   actions.className = 'theme-actions'
   const info = document.createElement('div')
   info.className = 'theme-info'
-  const download = button('',()=>saveFile(current() ?? presets.dark))
+  const download = button('',()=>saveFile(current().theme ?? presets.dark))
   actions.append(button('导入主题',()=>file.click()),download)
   picker.append(header,list,info,actions,status,file)
   document.body.append(picker)
   host.append(trigger)
 
   function current() {
-    const { choice } = settings
-    return choice === 'classic' ? undefined : choice === 'custom' ? settings.custom : presets[choice]
+    return resolveTheme(settings,system.matches)
   }
   function choose(choice: Choice, custom = settings.custom) {
     settings = {choice,custom}
     render()
     try {
       localStorage.setItem(storageKey,JSON.stringify(settings))
-      status.textContent = '已应用「'+(current()?.name ?? '经典')+'」'
+      status.textContent = '已应用「'+(current().theme?.name ?? '经典')+'」'
     } catch {
       status.textContent = '本机存储不可用，主题只在当前页面生效。'
     }
   }
   function render() {
-    const active = current()
+    const { choice, theme:active } = current()
     apply(active)
     trigger.title = '切换主题 · '+(active?.name ?? '经典')
     download.textContent = active ? '导出当前主题' : '导出深色模板'
@@ -96,14 +90,14 @@ export function mountTheme(host: Element) {
     list.replaceChildren()
     function tile(key: Choice, label: string, colors: Pick<Theme['colors'],'canvas'|'panel'|'accent'|'related'>) {
       const option = button(label,()=>choose(key))
-      option.setAttribute('aria-pressed',String(settings.choice === key))
+      option.setAttribute('aria-pressed',String(choice === key))
       const sample = document.createElement('span')
       sample.className = 'theme-sample'
       sample.setAttribute('aria-hidden','true')
       for (const [token,value] of Object.entries(colors)) sample.style.setProperty('--sample-'+token,value)
       option.prepend(sample)
       list.append(option)
-      if (focus && key === settings.choice) option.focus()
+      if (focus && key === choice) option.focus()
     }
     tile('light',presets.light.name,presets.light.colors)
     tile('dark',presets.dark.name,presets.dark.colors)
@@ -125,6 +119,9 @@ export function mountTheme(host: Element) {
     }
   }
   picker.onclose = () => { status.textContent = '' }
+  system.addEventListener('change',()=>{
+    if (!settings.choice) render()
+  })
   window.addEventListener('storage',event=>{
     if (event.key === storageKey || event.key === null) {
       settings = readSettings()

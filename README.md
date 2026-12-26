@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.3.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.3.0) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.3.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.3.1) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -26,9 +26,16 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 
 1. Put an inspected export named `project.workspace.json` at the root of main in a dedicated private repository with Issues enabled. Track only the export and an optional `.gitignore`. Existing workbench copies remain independent.
 2. Open the [viewer](https://mindmap.stapleport.com/git.html) and select **使用 GitHub 登录**. The first time, follow **安装或调整授权** to [install the app](https://github.com/apps/stapleport-mindmap/installations/new). Choose **Only select repositories** and select just your mind map repository. The app requests Contents read, Issues read and write, and Metadata read. Return to the viewer, refresh the list and open the project. Organization owners may need to approve the installation.
-3. Select a node and open an issue. The request includes the map and node IDs, base commit and your message. After the agent publishes a proposal, compare both labels and respond via an issue comment. Refresh after the agent integrates the approved change.
+3. Select a node. Adding a child, editing text, linking a map or file, or adding a note opens an Issue draft. Check the message and send it when ready. Only then does GitHub receive the request, including the map and node IDs and base commit. The workbench leaves the package unchanged.
+4. If your agent publishes a proposed label, compare it with the original and reply in the Issue. Refresh after the agent integrates the approved change.
 
-The viewer requests the package and posts to Issues directly through GitHub. Reloading or disconnecting clears the session in the viewer. For static hosting or read-only Issues, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived fine-grained token restricted to that repository. Grant Contents read and only the Issues permissions you need.
+GitHub projects open in the workbench with read-only access to the map. Browse maps and links, search, zoom, pin nodes or switch to full screen. The repository path index does not read folders on your computer or grant access to a project server.
+
+The workbench automatically groups maps by directory in the map list and in flat lists of submaps. For example, `guide/setup` and `guide/faq` appear under `guide`. Groups are for navigation only. Issues still reference the selected map and node.
+
+The theme follows your system by default. Choose light, dark or classic, or import and export a [custom theme](THEMES.md). The GitHub and local workbenches share your theme preference in the same browser on the same origin.
+
+The browser reads the package and posts Issues and comments directly through GitHub. Reloading or disconnecting clears the session. For static hosting or read-only Issues, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived fine-grained token restricted to that repository. Grant Contents read and only the Issues permissions you need.
 
 Connect your own agent to GitHub separately. The [agent CLI](AGENT-GUIDE.md#private-github-projects) runs on demand. Each proposal updates one unlocked label without a pending change. Requests on protected nodes are for discussion. Start a fresh request if main moves. See [security guidance and sign-in setup](SECURITY.md#github-sign-in).
 
@@ -49,7 +56,7 @@ Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server wit
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.3.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.3.1 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.3.1) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

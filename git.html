@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
@@ -10,14 +11,10 @@
   <link rel="icon" href="/logo.png">
   <link rel="stylesheet" href="/git.css">
 </head>
-<body>
-  <header>
-    <a class="brand" href="./"><img src="/logo.png" alt="" width="29" height="29">Stapleport <span>Mindmap</span></a>
-    <a id="back" href="./desk.html">返回工作台 ↗</a>
-    <div id="session" hidden>
-      <b id="project"></b><code id="version"></code>
-      <button id="sync">刷新</button><button id="disconnect">断开</button>
-    </div>
+<body class="desk" data-mode="github">
+  <header id="landing">
+    <a class="brand" href="./"><img src="/logo.png" alt="" width="29" height="29"><strong>Stapleport <span>Mindmap</span></strong></a>
+    <a href="./desk.html">返回工作台 ↗</a>
   </header>
   <section id="welcome">
     <div id="login">
@@ -39,7 +36,7 @@
           </form>
         </details>
       </div>
-      <div id="picker" hidden>
+      <div id="repoPicker" hidden>
         <p>工程包应放在仓库 main 分支的根目录，文件名为 <code>project.workspace.json</code>。</p>
         <div id="choices" hidden>
           <label for="repositories">选择脑图仓库</label>
@@ -61,19 +58,14 @@
     </div>
   </section>
   <section id="reader" hidden>
-    <aside id="library">
-      <label for="maps">工程图集 <span id="total"></span></label>
-      <select id="maps"></select>
-      <input id="query" type="search" placeholder="搜索当前图的节点或备注" aria-label="搜索当前图">
-      <nav id="outline" aria-label="节点列表"></nav>
-    </aside>
-    <div class="stage">
-      <main aria-label="只读脑图"><div id="plane"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></main>
-      <div class="tools"><span id="stats"></span><button id="less" aria-label="缩小">−</button><button id="reset">100%</button><button id="more" aria-label="放大">＋</button></div>
+    <workbench-shell></workbench-shell>
+    <div id="session">
+      <b id="project"></b><code id="version"></code>
+      <button id="sync" class="soft">刷新</button><button id="disconnect" class="soft">断开</button>
     </div>
-    <aside id="panel">
-      <div class="kicker" id="mode"></div><h2 id="title"></h2>
+    <div id="reviewTab">
       <div id="details"></div>
+      <div id="conversation">
       <label for="message">给 Agent 留言</label>
       <textarea id="message" maxlength="2000" rows="3" placeholder="你想讨论或调整这个节点的什么内容？"></textarea>
       <p class="help">将图和节点编号、主分支版本及留言发到当前私库。由你接入的 Agent 读取和处理。</p>
@@ -89,9 +81,11 @@
         <p class="help">回复写入 Issue 评论，最终由 Agent 提交。驳回对本次提案生效。</p>
         <div class="row"><button class="primary" id="accept">采纳</button><button id="reject">驳回</button><button id="discuss">讨论</button></div>
       </section>
-    </aside>
+      </div>
+    </div>
+    <div id="historyTab" hidden></div>
+    <div id="status" role="status"></div>
   </section>
-  <footer id="status" role="status" hidden></footer>
   <script type="module" src="./git-reader.ts"></script>
 </body>
 </html>

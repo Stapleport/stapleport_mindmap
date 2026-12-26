@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.1
+
+- GitHub projects now use the workbench canvas, map navigation, links, search, zoom, pins and full screen. The theme follows your system by default. Both modes share light, dark, classic and custom theme preferences on the same origin.
+- The workbench groups maps automatically by directory in the map list and in flat lists of submaps. Groups are for navigation only.
+- Edit actions prepare an Issue draft for the selected map and node. Review and send it for your agent to handle. The workbench leaves the package unchanged.
+- The repository path index does not read local folders or grant project server access. GitHub permissions are unchanged. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
+- GitHub 工程沿用工作台的画布、脑图导航、关联、搜索、缩放、节点固定和全屏功能。主题默认跟随系统，同源页面共用浅色、深色、经典和自定义主题偏好。
+- 图集和原本平铺的子图目录会按图 ID 中 `/` 前的目录名自动分组，分组仅用于导航。
+- 编辑操作会为所选图和节点填写 Issue 草稿。核对并发送后，Agent 才能接手处理。工作台不直接修改工程包。
+- 仓库路径索引不读取电脑目录，也不授予项目服务器访问权限。GitHub 权限不变，桌面客户端仍为 v2.1.0。
+
 ## 2.3.0
 
 - Sign in with GitHub and choose a private project from selected-repository installations. The viewer reads the package after you open the project. It can post requests and reviews through Issues.

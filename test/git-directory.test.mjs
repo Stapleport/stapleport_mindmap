@@ -1,0 +1,56 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {catalogView,mapGroups} from '../git-directory.ts'
+import {project,requestFor} from '../git-review.ts'
+import {readerMap} from '../src/mod/reading/library.ts'
+
+function example(keys) {
+  const map = (id,label,children=[])=>({
+    id,revision:0,document:{format:'mindmap/1',root:{id:'r',label,children},relations:[]}
+  })
+  const links = keys.map((map,i)=>({from:'home',node:'n'+i,target:'r',kind:'child',map}))
+  const entries = links.map(({node})=>({id:node,label:'Field guide',children:[]}))
+  const workspace = {id:'example',format:'mindmap-workspace/1',root:'home',links,
+    maps:[map('home','All guides',entries),...keys.map(key=>map(key,'Field guide'))]}
+  const snapshot = project({sha:'2'.repeat(40),workspace})
+  return {...snapshot,board:snapshot.boards.get('home')}
+}
+
+test('图集和目录按稳定路径分组，目录只存在于阅读视图，重名不丢图',()=>{
+  const {board,boards,data,sha} = example(['a/may','b/may','a/june','a/b/may','other'])
+  const before = structuredClone({board,data})
+  const {folders,display} = catalogView(board)
+  const {groups,labels} = mapGroups(boards,data.root)
+  assert.deepEqual([...groups.keys()],['a','b','a/b',''])
+  assert.deepEqual([...folders.values()].map(g=>g.name),['a','b','a/b','未分类'])
+  assert.deepEqual([...folders.values()][0].entries.map(n=>n.id),['n0','n2'])
+  assert.equal(new Set(labels.values()).size,boards.size)
+  const book = readerMap(display)
+  assert.equal(book.entries.length,board.items.length+4)
+  assert.equal(book.index.get('n1').parent.name,'b')
+  assert.notEqual(book.index.get('n0').name,book.index.get('n1').name)
+  assert.deepEqual(requestFor(sha,board,'n2','check'),{
+    format:'mindmap-request/1',map:'home',node:'n2',baseCommit:sha,message:'check'
+  })
+  for (const id of folders.keys()) assert.throws(()=>requestFor(sha,board,id,'check'),/节点/)
+  assert.deepEqual({board,data},before)
+})
+
+test('无目录前缀时直接展示子图，无目录层',()=>{
+  const {board} = example(['sea','shore'])
+  const {folders,display} = catalogView(board)
+  assert.equal(folders.size,0)
+  assert.deepEqual(display.items.map(n=>n.parent),[undefined,'r','r'])
+})
+
+test('保留自建层级、引用、无链接和多目标节点的原结构',()=>{
+  for (const change of [
+    n=>n.parent='n0', n=>n.links[0].kind='reference', n=>delete n.links,
+    n=>n.links.push({map:'b/south',target:'r',kind:'child'})
+  ]) {
+    const {board} = example(['a/north','a/south','b/south'])
+    change(board.items[2])
+    assert.equal(catalogView(board),undefined)
+  }
+  assert.equal(catalogView(example([]).board),undefined)
+})

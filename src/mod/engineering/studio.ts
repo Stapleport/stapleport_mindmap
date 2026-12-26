@@ -11,6 +11,7 @@ import type { State } from '../windows/window-layout.ts'
 
 export type StudioActions = {
   pick:(id:string,file?:string)=>void, save:()=>void, inspect?:()=>void, note:()=>void, exception:()=>void
+  visit?:(boardId:string,node?:string,file?:string)=>void, catalog?:()=>void
 }
 
 type Entry = {owner?:string,id:string,label:string,extra?:string,children?:Entry[],note?:string}
@@ -19,7 +20,7 @@ function initialBranches(board:Board) {
   const id = root(board).id
   return new Set([id,...children(board,id).map(n=>n.id)])
 }
-let openLogic:Set<string> | undefined
+let openLogic:{board:string,branches:Set<string>} | undefined
 const parent = (p:string)=>p.slice(0,p.lastIndexOf('/')+1)
 const fileName = (p:string)=>p.split('/').at(-1)!
 
@@ -265,16 +266,17 @@ function sizes(state:State,save:()=>void) {
 }
 
 const visiblePaths = new Map<string,boolean>()
-function treeSwitch(context:ProjectContext) {
+function treeSwitch(context:ProjectContext,catalog=false) {
   const switches = el('#treeSwitch').querySelectorAll('button')
   const source = el('#sourceTree')
   const grip = el('#sourceTree + .grip')
-  const title = remote ? '工程文件目录' : '关联路径'
+  const title = catalog ? '工程图集' : remote ? '工程文件目录' : '关联路径'
   el('#sourceTitle').textContent = switches[0]!.textContent = title
+  grip.setAttribute('aria-label',catalog?'调整工程图集宽度':'调整文件目录宽度')
   function display(visible:boolean) {
     source.hidden = grip.hidden = switches[0]!.hidden = !visible
   }
-  display(remote || visiblePaths.get(context.top.id)===true)
+  display(catalog || remote || visiblePaths.get(context.top.id)===true)
   function show(index:number) {
     el('#workspace').dataset.tree = ['files','logic','map'][index]
     switches.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
@@ -294,10 +296,10 @@ function levelsOf(board:Board) {
   return levels
 }
 
-function logicTree(board:Board,context:ProjectContext) {
+function logicTree(board:Board,context:ProjectContext,catalog=false) {
   const levels = levelsOf(board)
   function logic(node:Item):Entry {
-    return {id:node.id,label:navigationLabel(node,context.targets),extra:node.label,children:levels.get(node.id)?.map(logic),note:node.notes?.at(-1)}
+    return {id:node.id,label:catalog?node.label:navigationLabel(node,context.targets),extra:node.label,children:levels.get(node.id)?.map(logic),note:node.notes?.at(-1)}
   }
   return logic(root(board))
 }
@@ -306,7 +308,8 @@ export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint
     choose:(id:string,file?:string)=>void,purpose:Record<string,string>) {
   const logic = logicTree(board,context)
   const index = sourceTree(context,purpose)
-  const dirs = new Set(openFiles), branches = new Set(openLogic ?? initialBranches(board))
+  const dirs = new Set(openFiles)
+  const branches = openLogic?.board===board.id ? new Set(openLogic.branches) : initialBranches(board)
   const {show} = treeSwitch(context)
   for (const hint of marks) for (const dir of index.trail(hint.path)) dirs.add(dir)
   for (const key of ['#logicTree','#sourceTree']) delete el(key).dataset.current
@@ -324,20 +327,22 @@ export function inspectTrees(board:Board,context:ProjectContext,marks:SourceHint
   }
 }
 
-export function studio(a:Controls,state:State,path:Item[],context:ProjectContext,
+export function studio(a:Pick<Controls,'board'|'n'|'pick'|'file'>,state:State,path:Item[],context:ProjectContext,
     purpose:Record<string,string>,tools:StudioActions) {
   const {board,n} = a
+  const navigate = tools.visit ?? ((id:string,node?:string,file?:string)=>visit(id,node,'review',file))
   const index = sourceTree(context,purpose)
   if (state.file && !index.paths.has(state.file)) state.file=undefined
   const scope = index.selection(board,path)
   const active = state.file || scope.active
   a.file = active && !active.endsWith('/') ? active : undefined
-  const {show,display} = treeSwitch(context)
+  const {show,display} = treeSwitch(context,!!tools.catalog)
   for (const old of document.querySelectorAll('#projectTrees .tree-tool,#sourceTree .source-filter')) old.remove()
   const list = el('#sourceTree .tree-list')
   const input = el<HTMLInputElement>('#sourceTree input')
-  input.disabled = !index.paths.size
-  if (!remote && !context.library && index.paths.size) {
+  input.disabled = !tools.catalog && !index.paths.size
+  if (tools.visit && !tools.catalog) display(true)
+  else if (!tools.catalog && !remote && !context.library && index.paths.size) {
     const toggle = action('',()=>{
       const visible = el('#sourceTree').hidden
       visiblePaths.set(context.top.id,visible)
@@ -354,21 +359,22 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
     label()
     el('#logicTree input').after(toggle)
   }
-  if (context.boards.length>1) {
+  if (!tools.catalog && !tools.visit && context.boards.length>1) {
     const select = document.createElement('select')
     select.className='tree-tool'
     select.setAttribute('aria-label','切换工程内脑图')
     for (const b of context.boards) select.add(new Option(root(b).label,b.id,false,b.id===board.id))
-    select.onchange=()=>visit(select.value)
+    select.onchange=()=>navigate(select.value)
     el('#logicTree input').after(select)
   }
   function locate(link:FileLink,file?:string) {
-    if (link.board.id!==board.id) return visit(link.board.id,link.node.id,'review',file)
+    if (link.board.id!==board.id) return navigate(link.board.id,link.node.id,file)
     const keep = file && scope.owner===link.node
     tools.pick(keep?n.id:link.node.id,file)
   }
   let mark: (marks:SourceHint[])=>void = ()=>{}
-  if (index.paths.size) {
+  if (tools.catalog) tools.catalog()
+  else if (index.paths.size) {
     mark = tree('#sourceTree',index.source,openFiles,active,index.trail(active),file=>{
       const links = index.matches(file)
       const local = links.filter(row=>row.board.id===board.id)
@@ -378,13 +384,17 @@ export function studio(a:Controls,state:State,path:Item[],context:ProjectContext
     })
   } else {
     list.replaceChildren(part('div',context.library?'进入工程后查看关联路径。':'通过「关联图与文件」绑定工程路径。','hint'))
+    if (context.library) {
+      const roots = context.roots ?? []
+      for (const project of roots) list.append(action(projectName(project,roots),()=>navigate(project.id),'tree-tool','folder'))
+      list.append(action('所有工程',()=>el('#projectMenu').click(),'tree-tool'))
+    }
   }
-  if (context.library && !index.paths.size) {
-    const roots = context.roots ?? []
-    for (const project of roots) list.append(action(projectName(project,roots),()=>visit(project.id),'tree-tool','folder'))
-    list.append(action('所有工程',()=>el('#projectMenu').click(),'tree-tool'))
+  if (openLogic?.board!==board.id) {
+    openLogic = {board:board.id,branches:initialBranches(board)}
+    delete el('#logicTree').dataset.current
   }
-  tree('#logicTree',logicTree(board,context),openLogic ??= initialBranches(board),n.id,path.map(p=>p.id),a.pick)
+  tree('#logicTree',logicTree(board,context,!!tools.catalog),openLogic.branches,n.id,path.map(p=>p.id),a.pick)
   sizes(state,tools.save)
   const rows = el('#relationRows')
   rows.replaceChildren()

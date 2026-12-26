@@ -22,7 +22,7 @@ export const modules:Module[] = [
     ],
     gap:'仍需真人试读，记录漏看条件和返回找路的次数。',
     files:[
-      ...src('mod/reading/canvas','focus context geometry paint picker'),
+      ...src('mod/reading/canvas','focus context geometry catalog-layout paint picker'),
       ...src('mod/reading','desk-map tree sample library'),
       ...src('app','main'),
       ...src('mod/reading/guide','reading agent-reading question-map'),
@@ -67,10 +67,10 @@ export const modules:Module[] = [
     ],
     gap:'决定保存在当前工程。写回源码和发布仍要在工程内执行。',
     files:[
-      ...src('app','desk'),
+      ...src('app','desk workbench'),
       ...src('core/board','desk-store desk-data preconfirm'),
       ...src('mod/decisions','desk-review editing confirmation records comparison'),'src/mod/decisions/confirmation.css',
-      ...src('shared/ui','controls dialog theme palette'),'src/shared/ui/theme.css','test/theme.test.mjs','desk.html','src/app/desk.css','src/app/bk/tools.ts'],
+      ...src('shared/ui','controls dialog theme palette preference'),'src/shared/ui/theme.css','test/theme.test.mjs','desk.html','src/app/desk.css','src/app/bk/tools.ts'],
     tests:tests('desk audit preconfirm'), design:purpose+'2/1'
   },
   {
@@ -95,8 +95,9 @@ export const modules:Module[] = [
       'PLAN.md','README.zh-CN.md','SECURITY.md','CONTRIBUTING.md','benchmark/README.md','desktop/README.md','CHANGELOG.md','LICENSE','NOTICE','wrangler.jsonc','README.md','package-lock.json','.gitignore',
       'examples/agent-system.md','examples/mindmap-v2.md','examples/mindmap-v2-view.md',
       'git.html','git-reader.ts','git-review.ts','git-client.ts','git-login.ts','github-login.mjs','issue-agent.mjs',
+      'git-directory.ts','git-navigation.ts',
       'plan.html','standalone.mjs','vite.config.mjs','verify.mjs','architecture.mjs','package.json','tsconfig.json'],
-    tests:tests('environment git-client git-review git-login github-login issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
+    tests:tests('environment git-client git-review git-login git-directory git-layout preference github-login issue-agent library map-reviews project workspace server ssh retrieval standalone'), design:purpose+'2'
   },
   {
     id:'windows', label:'多窗口对照（本机 bk）', goal:'本机开启分窗后，怎样跟随同一节点并保留各自的视野？',

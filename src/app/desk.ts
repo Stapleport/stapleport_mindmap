@@ -1,3 +1,4 @@
+import { panelControls } from './workbench.ts'
 import { remote, request, source, RemoteError, type Head, ssh } from '../core/board/remote.ts'
 import { browserHome, isExample, navigationLabel, projectContext, projectName, projectRoots } from '../core/board/workspace.ts'
 import { workspaceView } from '../mod/delivery/workspace-panel.ts'
@@ -371,25 +372,7 @@ export function start(initial: Board,all:Board[]) {
   el('#edit').onclick = () => editor('修改')
   el('#undo').onclick = undo
   el('#summaryBtn').onclick = summary
-  el('#drawer').onclick = () => {
-    state.pane = state.pane==='full'?'graph':'full'
-    render()
-  }
-  const divider = el('#divider')
-  const sizePanel = (width:number) => {
-    state.view.panel = Math.max(328,Math.min(innerWidth-320,width))
-    document.documentElement.style.setProperty('--panel',state.view.panel+'px')
-  }
-  divider.ondblclick = ()=>{ state.view.panel = 0; render(); sync.save() }
-  divider.onpointerdown = e=>divider.setPointerCapture(e.pointerId)
-  divider.onpointermove = e=>{if (divider.hasPointerCapture(e.pointerId)) sizePanel(innerWidth-e.clientX)}
-  divider.onlostpointercapture = sync.save
-  divider.onkeydown = e=>{
-    if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return
-    e.stopPropagation()
-    sizePanel(el('#panel').clientWidth+(e.key==='ArrowLeft'?24:-24))
-    sync.save()
-  }
+  panelControls(state,render,sync.save)
   el('#library').onclick = () => library(board)
   el('#projectMenu').onclick = () => library(board,true)
   el('#share').onclick = () => share(board)

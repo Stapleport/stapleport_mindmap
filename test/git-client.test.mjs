@@ -155,7 +155,7 @@ test('动态令牌模式禁止将当前和先前的令牌放入仓库名、Issue
   assert.equal(calls.length,0)
 })
 
-test('标签页暂存使用经过核实的仓库编号与登录用户编号',async t=>{
+test('浏览器暂存使用经过核实的仓库编号与登录用户编号',async t=>{
   const calls = mock(t,{...metadata,id:42},head(),{}, {id:77}, {id:'77'}, {id:0}, {...metadata,id:43})
   const client = github(repo,token)
   assert.equal(client.repositoryId,undefined)

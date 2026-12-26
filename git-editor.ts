@@ -91,7 +91,7 @@ export function editNode(project:Project,board:Board,node:string,tool:Tool,save:
 }
 
 export function reviewEdits(repo:string,main:Project,batch:Batch,description:string,problem:string,handlers:{
-  change:(value:string)=>void,undo:()=>void,discard:()=>void,send:(body:string)=>void
+  locked:boolean,change:(value:string)=>void,undo:()=>void,discard:()=>void,send:(body:string)=>void
 }) {
   const {edits,baseCommit} = batch
   const list = part('ol','','stage-rows')
@@ -118,14 +118,14 @@ export function reviewEdits(repo:string,main:Project,batch:Batch,description:str
   })
   discard.id = 'stageDiscard'
   const undo = action('撤销上一项',handlers.undo)
-  undo.disabled = input.disabled = baseCommit!==main.sha
+  undo.disabled = input.disabled = handlers.locked
   const exportBatch = action('导出修改',()=>{
     try { download('mindmap-edits.json',batchBody(makeBatch(baseCommit,edits,input.value))) }
     catch (error) { fail(error) }
   })
   open('核对暂存 · '+edits.length+' 项',caption(repo+' · main @ '+baseCommit.slice(0,8)),
     list,row(undo,exportBatch,discard),input,
-    problem ? part('p',problem,'error') : hint('只发到当前私库，Agent 需读取 Issue 后再提交。发送成功将清空暂存，画布回到主分支。'),
+    problem ? part('p',problem,'error') : hint('发送成功后清空本批暂存，画布回到主分支。Agent 读取私库 Issue 后再提交。'),
     send)
   modal.scrollTop = 0
 }

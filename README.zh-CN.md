@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.4.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.1) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.4.2](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.2) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -34,9 +34,13 @@
 
 **重新打开工程。** 在[启用持久登录](SECURITY.md#github-sign-in)的 HTTPS 站点，GitHub App 登录后会用加密的 HttpOnly Cookie 保存会话。再次用同一浏览器访问时，工作台会重新查询已授权仓库，核对仓库数字 ID 后自动打开上次的工程。点「切换仓库 → 选择其他仓库」可以保持登录并换库。Worker 会按需为短期访问令牌续期。会话从登录或令牌续期起最长保留 30 天，单纯刷新页面不会延长有效期。
 
-**恢复暂存。** 未发送的改动和批次说明保存在原标签页的 `sessionStorage` 中。只有在原标签页用同一 GitHub 账号打开同一仓库的同一提交，才能恢复。无法核实 GitHub 用户 ID 或写入会话存储时，新改动只留在内存中。若 `main` 已更新，工作台会拦截过期请求。请按新版本核对后重新发起。
+**恢复暂存。** 即使关闭整个浏览器，也可以用原来的浏览器配置回到同一站点，以同一 GitHub 账号打开同一仓库。提交未变时，工作台会从 `localStorage` 恢复暂存的改动和批次说明。若 `main` 已更新，旧批次只能导出或放弃。切换仓库、断开或退出登录都会保留已保存的批次。发送成功、点「放弃全部」或撤销最后一项改动时，工作台会清除该批次。
 
-**离开前。** 请先发送改动或点「暂存 → 导出修改」。工作台的「导出」只下载 `main` 上的工程包，不含暂存改动。确认「断开」会放弃当前批次。「断开」和「退出」都会清除当前浏览器的工作台登录。只关闭标签页可能仍保持登录。要撤销应用授权，请到 [GitHub 设置](https://github.com/settings/applications)操作。
+**保留副本。** 未发送的单节点留言只留在内存中。无法核实 GitHub 用户 ID 或本地存储受限时，新改动也可能只留在内存中。离开页面前请复制留言，点「暂存 → 导出修改」备份整批改动。工作台的「导出」只下载 `main` 上的工程包。清理站点数据或结束隐私浏览可能丢失草稿。
+
+**升级或同时打开多个窗口。** 如果旧版标签页还开着，直接在该页刷新，用同一账号打开同一仓库，即可迁移旧批次。若提示另一个窗口已修改暂存，请先导出当前标签页中要保留的改动，再刷新。
+
+**共用浏览器时请注意隐私。** 他人可能看到暂存中的私有文字和文件路径。请逐库导出并放弃暂存，再点「断开」或「退出」清除当前浏览器的工作台登录。只关闭标签页可能仍保持登录。要撤销应用授权，请到 [GitHub 设置](https://github.com/settings/applications)操作。
 
 **访问权限。** 浏览器直连 GitHub 读取工程包、提交 Issue 和评论。完整工程只留在内存中。工作台不写仓库文件，也不读取电脑目录。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。手动令牌和未启用持久登录时的 GitHub App 令牌只留在内存中，刷新后需重新连接。
 
@@ -63,7 +67,7 @@ npm run dev
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.4.1 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.1)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.4.2 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.2)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

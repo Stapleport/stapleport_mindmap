@@ -20,9 +20,15 @@ The browser stores a one-use login state and PKCE verifier in the current tab’
 
 ### Drafts and sign-out
 
-The workbench uses the current tab’s `sessionStorage` for unsent edits and the batch note. These may include private text, links or paths. The workbench requests your user ID from GitHub’s `GET /user` when you start editing or restore a batch. If identification or storage fails, new edits stay in memory and a reload loses them. Stored edits can be restored only in the original tab for the same account, repository and commit.
+The workbench saves staged edits, the batch note and identifiers for the account, repository and base commit in this site's `localStorage`. The draft excludes tokens and the full project. Unsent single-node messages stay in memory. The workbench checks your GitHub user ID via `GET /user` when staging or restoring edits. If verification or storage fails, new edits may remain in memory only. The workbench protects an existing batch from being overwritten if recovery fails.
 
-Before disconnecting or closing the tab, send the batch or choose **暂存 → 导出修改** to save pending edits. The main export contains only the package on `main`. Confirming a disconnect discards the current batch. On shared devices, choose **断开** (Disconnect) or **退出** (Sign out) to clear the workbench session in this browser. Closing a tab can leave the session active. Your GitHub authorization remains in place until you revoke it in [GitHub settings](https://github.com/settings/applications).
+After a browser restart, use the same browser profile, site, GitHub account and repository. If the commit has changed, you can only export or discard the old batch. Clearing site data or ending a private browsing session can erase drafts. Choose **暂存 → 导出修改** to save a copy. The main export contains only the package on `main`.
+
+If a tab running an older version is still open, refresh it and reopen the repository with the same account to migrate the batch from that tab’s `sessionStorage`. If the workbench reports a change in another window, export any edits you need from the current tab before refreshing.
+
+**Saved batches survive repository switches and sign-out.** The workbench stores private text, links and file paths in plain text. Other users of the browser profile and scripts running on the same origin may read them. On a shared device, export each batch to a safe location and select **放弃全部** (Discard all) in each repository before disconnecting. Successfully sending a batch or undoing its last edit also clears it.
+
+Choose **断开** (Disconnect) or **退出** (Sign out) to clear the workbench session in this browser. Closing a tab can leave the session active. Revoke app access separately in [GitHub settings](https://github.com/settings/applications).
 
 ### Self-hosting GitHub sign-in
 

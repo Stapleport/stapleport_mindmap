@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.2
+
+- Resume staged GitHub edits and the batch note after restarting your browser. Reopen the same site and repository with the same browser profile and GitHub account. If `main` has moved, you can only export or discard the old batch. Unsent single-node messages stay in memory.
+- Switching repositories or signing out keeps [saved batches](SECURITY.md#drafts-and-sign-out) in `localStorage`. On shared devices, export and discard each batch before disconnecting. Sending a batch successfully or undoing its last edit also clears it. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
+- 关闭浏览器后，用原来的浏览器配置回到同一站点，以同一 GitHub 账号打开同一仓库，即可恢复暂存的改动和批次说明。若 `main` 已更新，旧批次只能导出或放弃。未发送的单节点留言仍只留在内存中。
+- 切换仓库、断开或退出登录都会保留 `localStorage` 中的[暂存批次](SECURITY.md#drafts-and-sign-out)。共用设备时，请先逐库导出并放弃暂存，再断开登录。发送成功或撤销最后一项改动也会清除该批次。桌面客户端沿用 v2.1.0。
+
 ## 2.4.1
 
 - On HTTPS sites with [persistent sign-in enabled](SECURITY.md#github-sign-in), the GitHub workbench can reopen your last project after rechecking repository access and the numeric ID. The Worker renews short-lived access tokens as needed. Manual tokens and GitHub App tokens issued without a session key stay in memory.

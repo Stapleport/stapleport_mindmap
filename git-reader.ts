@@ -2,8 +2,8 @@ import {mountTheme} from './src/shared/ui/theme.ts'
 import {panelControls} from './src/app/workbench.ts'
 import {github,repositories} from './git-client.ts'
 import {catalogView,mapGroups} from './git-directory.ts'
-import {applyBatch,batchBody,parseBatch,type Batch,type Edit} from './git-batch.ts'
-import {makeBatch,stash} from './git-stage.ts'
+import {applyBatch,parseBatch,type Batch,type Edit} from './git-batch.ts'
+import {makeBatch,stash,validateDraft} from './git-stage.ts'
 import {editNode,reviewEdits,tools,type Tool} from './git-editor.ts'
 import {navigation} from './git-navigation.ts'
 import {finishSignIn,restoreSignIn,signIn,type Login} from './git-login.ts'
@@ -81,20 +81,19 @@ let storage:ReturnType<typeof stash>
 let changes:Batch|undefined, description = '', volatile = false, warning = ''
 const count = ()=>changes?.edits.length ?? 0
 const stageList = el<HTMLButtonElement>('#stageList')
-function store() {
-  if (!changes) return
-  const batch = makeBatch(changes.baseCommit,changes.edits,description)
+const memoryHint = '最新修改只保存在内存中。刷新或关闭前请先发送或导出。'
+function store(batch:Batch) {
   volatile = !storage.save(batch)
-  if (volatile) {
-    storage.save()
-    notice('暂存仅保留在内存中，刷新或关闭前请发送或导出修改。')
-  }
+  changes = batch
+  if (volatile) notice(memoryHint)
   stageList.textContent = (volatile?'内存暂存 ':'暂存 ')+count()
 }
 function describeBatch(value:string) {
-  if (!changes) return
+  if (!changes || warning || busy) return
+  const batch = makeBatch(changes.baseCommit,changes.edits,value)
   try {
-    batchBody(makeBatch(changes.baseCommit,changes.edits,value))
+    validateDraft(batch)
+    storage.assertCurrent()
   } catch (e) {
     message.value = description
     const input = document.querySelector<HTMLTextAreaElement>('#stageMessage')
@@ -103,7 +102,16 @@ function describeBatch(value:string) {
   }
   description = value
   message.value = value
-  store()
+  void storage.exclusive(()=>store(batch)).catch(error=>{
+    volatile = true
+    stageList.textContent = '内存暂存 '+count()
+    fail(error)
+  })
+}
+function updateDraft(task:()=>void) {
+  if (busy) return
+  busy = modal.inert = true
+  void storage.exclusive(task).catch(fail).finally(()=>{ busy = modal.inert = false })
 }
 function show(project:Project,key?:string,id?:string) {
   working = project
@@ -116,42 +124,42 @@ function preview(batch:Batch) {
   return project({sha:main.sha,workspace:applyBatch(main.data,batch)})
 }
 function stage(edit:Edit) {
-  if (busy || warning) return
+  if (warning) return
   const batch = makeBatch(main.sha,[...changes?.edits??[],edit],description)
   const next = preview(batch)
   const id = edit.op==='add'?edit.id:edit.op==='archive'?item(board,edit.node)?.parent:edit.node
-  changes = batch
-  store()
+  store(batch)
   show(next,edit.map,id)
-  notify((volatile?'仅内存暂存':'当前标签页已暂存')+' · '+count()+' 项，核对后统一发 Issue')
+  notify(volatile?memoryHint:'已暂存到此浏览器 · '+count()+' 项，核对后统一发 Issue')
 }
 function clearChanges(key=keyOf(board),id=node.id) {
-  storage.save()
+  if (!storage.save() && storage.retained) throw Error('未能清除本机暂存，请检查浏览器存储后重试。')
   changes = undefined
   description = warning = ''
   volatile = false
   show(main,key,id)
 }
-function undo() {
-  if (busy || warning || !changes) return
+function undo() { updateDraft(undoLast) }
+function undoLast() {
+  if (warning || !changes) return
   const last = changes.edits.at(-1)!
   if (count()===1) clearChanges(last.map,last.node)
   else {
     const batch = makeBatch(main.sha,changes.edits.slice(0,-1),description)
     const next = preview(batch)
-    changes = batch
-    store()
+    store(batch)
     show(next,last.map,last.node)
   }
   notify('已撤销上一项 · 暂存 '+count()+' 项')
 }
 function startEdit(tool:Tool,file?:string) {
   if (busy || currentFolder() || warning) return
-  const edit = ()=>editNode(working,board,node.id,tool,stage,file)
+  const edit = ()=>editNode(working,board,node.id,tool,entry=>updateDraft(()=>stage(entry)),file)
   if (changes) edit()
   else run(async()=>{
     await storage.identify()
-    notify('编辑只在当前标签页暂存')
+    storage.assertCurrent()
+    notify('点击「暂存修改」后，同一浏览器重开仓库可继续编辑')
     edit()
   })
 }
@@ -159,10 +167,11 @@ function checklist() {
   if (busy || !changes) return
   const problem = warning || (JSON.stringify(working.data)===JSON.stringify(main.data)?'整批没有实际变化，请撤销或放弃。':'')
   reviewEdits(repository,main,changes,description,problem,{
-    change:describeBatch,undo,discard:()=>{
+    locked:!!warning,
+    change:describeBatch,undo,discard:()=>updateDraft(()=>{
       clearChanges()
       notify('已放弃暂存 · 当前为主分支')
-    },
+    }),
     send:body=>{
       if (busy || problem) return
       run(async()=>{
@@ -170,14 +179,20 @@ function checklist() {
         button.disabled = true
         modal.inert = true
         try {
+          storage.assertCurrent()
           const current = await api.read()
           if (current.sha!==main.sha) {
             await refresh(api,repository,project(current))
             throw Error(warning || '主分支已变化，请重新核对。')
           }
           const existing = (await api.issues()).find(i=>i.body===body && i.state==='open')
-          const number = existing?.number ?? await api.issue('[Mindmap] 批量修改 · '+count()+' 项',body)
-          clearChanges()
+          const number = await storage.exclusive(async()=>{
+            storage.assertCurrent()
+            const id = existing?.number ?? await api.issue('[Mindmap] 批量修改 · '+count()+' 项',body)
+            try { clearChanges() }
+            catch { throw Error('Issue #'+id+' 已存在，本机暂存未清除。请核对后手动放弃，勿重复发送。') }
+            return id
+          })
           await loadIssues((existing?'已有相同的':'已发起')+' Issue #'+number+' · 等待 Agent 处理')
         } catch (e) {
           button.disabled = !!warning
@@ -207,13 +222,13 @@ function bindDesk() {
         if (session()?.remember()) location.replace(location.pathname)
         else fail('无法保存切换状态，请先导出修改，再断开登录。')
       },'primary'),action('断开并退出登录',()=>el('#disconnect').click()))
-    : open('当前仓库',text(repository),hint('断开后需重新连接，未发送的草稿会清空。'),
+    : open('当前仓库',text(repository),hint('断开后需重新连接。本机暂存仍会保留，单条留言和内存修改会丢失。'),
       action('断开并切换仓库',()=>el('#disconnect').click(),'primary'))
   el('#close').onclick = ()=>modal.close()
   el('#undo').hidden = true
   el('#guide article').replaceChildren(
     text('点左侧图集切图，或从「架构与业务」定位节点。点 ↗ 进入关联图，点数字展开或收起分支。拖动分隔线调整面板大小。点「工具」打开确认、留言和记录。'),
-    text('选中节点后可直接编辑。点顶部「暂存」核对所有图的修改，统一发一条 Issue。也能单独给节点留言。Agent 合入后点刷新。工作台「导出」下载主分支，暂存清单可单独导出。'),
+    text('点「暂存修改」将改动和批次说明保存在此浏览器。用同一账号重开仓库可继续编辑。单条留言只留在当前页面。点顶部「暂存」核对、导出或合发一条 Issue。发送成功或放弃后清空本批暂存。'),
     el('#guide dl'))
   el('[data-tab=review]').textContent='确认'
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tab]')) b.onclick = ()=>tab(b.dataset.tab!)
@@ -372,9 +387,10 @@ async function refresh(client:ReturnType<typeof github>,name=repository,current?
   clearLogin()
   issues = []
   if (first) {
-    storage = stash(api,name,()=>sessionStorage)
+    storage = stash(api,name,()=>localStorage,()=>sessionStorage)
     try {
       changes = await storage.restore()
+      volatile = !!changes && !storage.persisted
       if (changes && changes.message!==makeBatch(changes.baseCommit,changes.edits).message) description = changes.message
     } catch (e) { notice((e as Error).message) }
   }
@@ -394,8 +410,17 @@ async function refresh(client:ReturnType<typeof github>,name=repository,current?
   el('#version').textContent = 'main · '+main.sha.slice(0,8)
   show(working,key,id)
   notify('已读取主分支 · 正在读取 Issues…')
-  await loadIssues(warning || (changes?'已恢复暂存 · '+count()+' 项':'已读取主分支 · 可本地编辑'))
+  await loadIssues(warning || (volatile?memoryHint:changes?'已恢复暂存 · '+count()+' 项':'已读取主分支 · 可本地编辑'))
   if (warning) notice(warning)
+  const previous = storage.previous
+  if (previous!==null) {
+    open('发现两份暂存',text('画布显示此浏览器已保存的修改。当前标签页还有另一份旧版暂存，请先导出需要的副本。'),
+      action('导出旧版暂存',()=>download('mindmap-previous.json',previous)),
+      action('放弃旧版暂存',()=>{
+        if (!confirm('放弃此标签页的旧版暂存，保留当前浏览器中的批次？')) return
+        try { storage.clearLegacy(); modal.close() } catch (error) { fail(error) }
+      }))
+  }
 }
 async function readDiff(number:number,req:Request|Batch) {
   const current = await api.read()
@@ -483,11 +508,11 @@ el('#manual').onsubmit = e=>{
 }
 el('#leave').onclick = el('#disconnect').onclick = ()=>{
   if (busy) return
-  if (changes && !confirm('断开将放弃当前仓库的全部暂存修改和说明，确定断开？')) return
+  if (changes && !confirm(volatile?'最新修改仅保存在内存中，断开将丢失这些修改。确定断开？':
+    '断开后，暂存仍保留在此浏览器。共用设备请先导出并放弃暂存。确定断开？')) return
   modal.close()
   run(async()=>{
     await session()?.logout()
-    if (changes) storage.save()
     location.replace(location.pathname)
   })
 }

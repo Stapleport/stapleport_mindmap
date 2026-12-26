@@ -9,7 +9,7 @@
 - [中文介绍](https://mindmap.stapleport.com/): 用开源思维导图梳理需求、源码和例外条件。
 - [中文使用指南](https://mindmap.stapleport.com/plan.html): 在浏览器中建立工程、备份工程包、查询节点并审阅 AI 提案。
 - [Source code](https://github.com/Stapleport/stapleport_mindmap): Build the workbench from source.
-- [Release v2.4.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.1) includes the static site, checksums and release notes.
+- [Release v2.4.2](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.2) includes the static site, checksums and release notes.
 - [Desktop v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0) provides Windows and macOS clients.
 - [Desktop setup](https://github.com/Stapleport/stapleport_mindmap/blob/v2.1.0/desktop/README.md) covers system SSH, local services and manual tunnels.
 
@@ -29,10 +29,14 @@ The [workbench](https://mindmap.stapleport.com/desk.html) opens a blank map with
 
 [GitHub mode](https://mindmap.stapleport.com/git.html) reads `project.workspace.json` from `main` in a dedicated private repository. Sign in with GitHub or use a short-lived manual token. The browser reads the package and posts Issues and comments directly through GitHub. It never writes repository files or reads local directories.
 
-On HTTPS sites with [persistent sign-in enabled](https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.1/SECURITY.md#github-sign-in), an encrypted HttpOnly cookie holds the GitHub App session. The Worker renews short-lived access tokens as needed. The workbench rechecks repository access and the numeric ID before reopening the last project. Disconnect or sign out to clear the browser session. Revoke access separately in GitHub settings. Manual tokens and GitHub App tokens issued without a session key stay in memory.
+On HTTPS sites with [persistent sign-in enabled](https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.2/SECURITY.md#github-sign-in), an encrypted HttpOnly cookie holds the GitHub App session. The Worker renews short-lived access tokens as needed. The workbench rechecks repository access and the numeric ID before reopening the last project. Disconnect or sign out to clear the browser session. Revoke access separately in GitHub settings. Manual tokens and GitHub App tokens issued without a session key stay in memory.
 
 The workbench groups maps by directory for navigation. Directory groups use the same layout as other branches, with the main path running right and siblings stacked below. Both modes share theme preferences on the same origin.
 
-[Stage edits across maps](https://mindmap.stapleport.com/en/plan.html#github). Edit text, add nodes, notes and exceptions, link maps or files, archive nodes and undo edits. Open 暂存 (Staged changes) to check the batch and send one Issue or discard the edits. Single-node messages still work. The tab’s `sessionStorage` holds unsent edits and the batch note. The full project stays in memory. To recover edits, use the original tab, GitHub account, repository and commit. If the user ID or session storage is unavailable, edits stay in memory. Send the batch or select 暂存 → 导出修改 before disconnecting or closing the tab. A change to `main` blocks stale requests.
+[Stage edits across maps](https://mindmap.stapleport.com/en/plan.html#github). Edit text, add nodes, notes and exceptions, link maps or files, archive nodes and undo edits. Open 暂存 (Staged changes) to check the batch and send one Issue or discard the edits. Unsent single-node messages stay in memory.
 
-The separately authorized [agent CLI](https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.1/AGENT-GUIDE.md#private-github-projects) runs on demand. For a `mindmap-batch/1` Issue, `propose --issue N` creates a local `agent/issue-N` branch. Review the published batch in the workbench and reply in an Issue comment. Publication and integration require separate authorization.
+The GitHub workbench stores staged edits, the batch note and identifiers in `localStorage`. The full package stays in memory. After a browser restart, reopen the same site and repository with the same browser profile and GitHub account. A matching commit restores the batch. If `main` has moved, you can only export or discard it. If the user ID or storage is unavailable, new edits may stay in memory only. Clearing site data or ending a private browsing session can erase drafts.
+
+Switching repositories or signing out keeps saved batches, including private text and paths. On shared devices, choose 暂存 → 导出修改 and then 放弃全部 for each batch before disconnecting. Successful submission or undoing the last edit also clears the batch.
+
+The separately authorized [agent CLI](https://github.com/Stapleport/stapleport_mindmap/blob/v2.4.2/AGENT-GUIDE.md#private-github-projects) runs on demand. For a `mindmap-batch/1` Issue, `propose --issue N` creates a local `agent/issue-N` branch. Review the published batch in the workbench and reply in an Issue comment. Publication and integration require separate authorization.

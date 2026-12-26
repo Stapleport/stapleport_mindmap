@@ -1,4 +1,3 @@
-// Load base styles before the canvas in both workbench entries.
 import {mountTheme} from './src/shared/ui/theme.ts'
 import {panelControls} from './src/app/workbench.ts'
 import {github,repositories} from './git-client.ts'
@@ -7,7 +6,7 @@ import {applyBatch,batchBody,parseBatch,type Batch,type Edit} from './git-batch.
 import {makeBatch,stash} from './git-stage.ts'
 import {editNode,reviewEdits,tools,type Tool} from './git-editor.ts'
 import {navigation} from './git-navigation.ts'
-import {finishSignIn,signIn} from './git-login.ts'
+import {finishSignIn,restoreSignIn,signIn,type Login} from './git-login.ts'
 import {compare,parseRequest,project,requestFor,review,type Decision,type Project,type Request} from './git-review.ts'
 import {item,root,pathOf,type Board,type Item} from './src/core/board/desk-data.ts'
 import {keyOf,projectContext,edges,rollup} from './src/core/board/workspace.ts'
@@ -38,7 +37,9 @@ let issues:Awaited<ReturnType<typeof api.issues>> = []
 let candidate:{number:number,request:Request|Batch,diff:ReturnType<typeof compare>}|undefined
 let busy = false
 let showBindings = false
-let granted:string[] = [], loginToken = '', repository = ''
+let granted:string[] = [], loginToken:Login['token'] = '', repository = ''
+const repositoryIds = new Map<string,number>()
+const session = ()=>typeof loginToken==='string'?undefined:loginToken
 const draft = new Map<string,string>()
 const draftKey = ()=>JSON.stringify([main.sha,keyOf(board),node.id])
 message.oninput = ()=>changes?describeBatch(message.value):draft.set(draftKey(),message.value)
@@ -200,8 +201,14 @@ function bindDesk() {
   for (const id of ['#projectTrees','#treeSwitch','#relations']) el(id).hidden = false
   el('#workbenchMode').textContent = 'GitHub · 本地编辑'
   el('#projectMenu').textContent = '切换仓库'
-  el('#projectMenu').onclick = ()=>open('当前仓库',text(repository),hint('断开后需重新连接，未发送的草稿会清空。'),
-    action('断开并切换仓库',()=>el('#disconnect').click(),'primary'))
+  el('#projectMenu').onclick = ()=>session()
+    ? open('当前仓库',text(repository),hint('切换后仍保持登录。单条留言和仅保存在内存的改动会丢失，请先保存。'),
+      action('选择其他仓库',()=>{
+        if (session()?.remember()) location.replace(location.pathname)
+        else fail('无法保存切换状态，请先导出修改，再断开登录。')
+      },'primary'),action('断开并退出登录',()=>el('#disconnect').click()))
+    : open('当前仓库',text(repository),hint('断开后需重新连接，未发送的草稿会清空。'),
+      action('断开并切换仓库',()=>el('#disconnect').click(),'primary'))
   el('#close').onclick = ()=>modal.close()
   el('#undo').hidden = true
   el('#guide article').replaceChildren(
@@ -432,17 +439,20 @@ el('#send').onclick = ()=>changes?checklist():run(async()=>{
 el('#reload').onclick = ()=>run(()=>loadIssues('已刷新 Issues'))
 el('#sync').onclick = ()=>run(()=>refresh(api))
 function clearLogin() {
-  loginToken = repo.value = token.value = ''
+  if (!session()) loginToken = ''
+  repo.value = token.value = ''
   choices.replaceChildren()
+  repositoryIds.clear()
   granted = []
   picker.hidden = true
   el('#start').hidden = false
 }
 async function discover() {
   granted = []
+  repositoryIds.clear()
   choices.replaceChildren()
   el('#choices').hidden = el('#empty').hidden = true
-  granted = await repositories(loginToken)
+  granted = await repositories(loginToken,(name,id)=>repositoryIds.set(name,id))
   choices.replaceChildren(...granted.map(name=>new Option(name,name)))
   el('#choices').hidden = !granted.length
   el('#empty').hidden = !!granted.length
@@ -453,11 +463,15 @@ el('#sign-in').onclick = ()=>run(async()=>{
   await signIn()
 })
 el('#rescan').onclick = ()=>run(discover)
-el('#open').onclick = ()=>run(async()=>{
-  const name = choices.value
+async function openRepository(name:string) {
   if (!granted.includes(name)) throw Error('请从授权列表中选择仓库')
-  await refresh(github(name,loginToken),name)
-})
+  const client = github(name,loginToken,repositoryIds.get(name))
+  const snapshot = project(await client.read())
+  const saved = session()?.lastRepository()===client.repositoryId || session()?.remember(client.repositoryId)
+  await refresh(client,name,snapshot)
+  if (saved===false) notify('浏览器未能记住仓库，请允许本站使用本地存储。',true)
+}
+el('#open').onclick = ()=>run(()=>openRepository(choices.value))
 el('#manual').onsubmit = e=>{
   e.preventDefault()
   run(async()=>{
@@ -470,8 +484,12 @@ el('#manual').onsubmit = e=>{
 el('#leave').onclick = el('#disconnect').onclick = ()=>{
   if (busy) return
   if (changes && !confirm('断开将放弃当前仓库的全部暂存修改和说明，确定断开？')) return
-  if (changes) storage.save()
-  location.replace(location.pathname)
+  modal.close()
+  run(async()=>{
+    await session()?.logout()
+    if (changes) storage.save()
+    location.replace(location.pathname)
+  })
 }
 window.addEventListener('pagehide',()=>{
   clearLogin()
@@ -480,11 +498,31 @@ window.addEventListener('pagehide',()=>{
   reader.hidden = el('#session').hidden = status.hidden = true
 })
 window.addEventListener('pageshow',e=>{ if (e.persisted) location.reload() })
-if (callback.has('code') || callback.has('error') || callback.has('state')) run(async()=>{
-  const session = await finishSignIn(callback)
-  loginToken = session.token
-  el<HTMLAnchorElement>('#install').href = session.install
-  el('#start').hidden = true
-  picker.hidden = false
-  await discover()
+run(async()=>{
+  const returning = callback.has('code') || callback.has('error') || callback.has('state')
+  notify(returning?'正在完成 GitHub 登录…':'正在恢复登录…')
+  let login:Login|undefined
+  try {
+    login = returning ? await finishSignIn(callback) : await restoreSignIn()
+  } finally {
+    el('#start').hidden = !!login
+  }
+  if (!login) return notify('')
+  loginToken = login.token
+  const active = session()
+  active?.watch(error=>notify(error.message,true),()=>location.replace(location.pathname))
+  el<HTMLAnchorElement>('#install').href = login.install
+  const previous = active?.lastRepository()
+  notify(previous?'正在恢复上次打开的仓库…':'正在读取授权仓库…')
+  try {
+    await discover()
+    if (!previous) return
+    const name = granted.find(name=>repositoryIds.get(name)===previous)
+    if (!name) return notify('上次打开的仓库已不在授权列表中，请重新选择或调整授权。',true)
+    choices.value = name
+    notify('正在打开 '+name+'…')
+    await openRepository(name)
+  } finally {
+    picker.hidden = !reader.hidden
+  }
 })

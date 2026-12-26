@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.4.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.0) · [Agent 接入指南](AGENT-GUIDE.md)
+[English](README.md) · [官网](https://mindmap.stapleport.com/) · [直接打开工作台](https://mindmap.stapleport.com/desk.html) · [桌面客户端](desktop/README.md) · [下载 v2.4.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.1) · [Agent 接入指南](AGENT-GUIDE.md)
 
 **从脑图上的一个问题，追到对应的代码和测试。有人提出修改时，并排看过原文和改文，再决定是否采纳。**
 
@@ -32,9 +32,13 @@
 
 **发送前检查。** 归档会从提案中的工程包移除整条分支。如果想保留，请在发送前撤销。每批最多 200 项改动，整个 Issue 的 JSON 正文最多 60,000 个字符。
 
-**恢复暂存。** 当前标签页的 `sessionStorage` 暂存未发送的改动和批次说明。刷新后，在原标签页登录同一 GitHub 账号，打开同一仓库的同一提交即可恢复。无法核实 GitHub 用户 ID 或写入会话存储时，新改动只保留在内存中。断开连接或关闭标签页前，请先发送或导出改动。若 `main` 已更新，工作台会拦截过期请求。请按新版本核对后重新发起。
+**重新打开工程。** 在[启用持久登录](SECURITY.md#github-sign-in)的 HTTPS 站点，GitHub App 登录后会用加密的 HttpOnly Cookie 保存会话。再次用同一浏览器访问时，工作台会重新查询已授权仓库，核对仓库数字 ID 后自动打开上次的工程。点「切换仓库 → 选择其他仓库」可以保持登录并换库。Worker 会按需为短期访问令牌续期。会话从登录或令牌续期起最长保留 30 天，单纯刷新页面不会延长有效期。
 
-**访问权限。** 浏览器仅在内存中保留访问令牌和完整工程，直接向 GitHub 读取工程包、提交 Issue 和评论。工作台不写仓库文件，也不读取电脑目录。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。详见[安全说明和自托管配置](SECURITY.md#github-sign-in)。
+**恢复暂存。** 未发送的改动和批次说明保存在原标签页的 `sessionStorage` 中。只有在原标签页用同一 GitHub 账号打开同一仓库的同一提交，才能恢复。无法核实 GitHub 用户 ID 或写入会话存储时，新改动只留在内存中。若 `main` 已更新，工作台会拦截过期请求。请按新版本核对后重新发起。
+
+**离开前。** 请先发送改动或点「暂存 → 导出修改」。工作台的「导出」只下载 `main` 上的工程包，不含暂存改动。确认「断开」会放弃当前批次。「断开」和「退出」都会清除当前浏览器的工作台登录。只关闭标签页可能仍保持登录。要撤销应用授权，请到 [GitHub 设置](https://github.com/settings/applications)操作。
+
+**访问权限。** 浏览器直连 GitHub 读取工程包、提交 Issue 和评论。完整工程只留在内存中。工作台不写仓库文件，也不读取电脑目录。纯静态自托管或只需阅读时，可展开「使用细粒度令牌连接」，填写 `owner/repo` 和仅限该库的短期令牌，Contents 只读，Issues 按需授权。手动令牌和未启用持久登录时的 GitHub App 令牌只留在内存中，刷新后需重新连接。
 
 **目录导航。** 图集和原本平铺的子图清单会按图 ID 中的目录自动分组。例如，`guide/setup` 和 `guide/faq` 都归到 `guide` 组。目录分组仅用于导航，在画布上沿用普通分支的瀑布流布局，主线向右，同级节点向下排列。
 
@@ -51,13 +55,15 @@ npm ci
 npm run dev
 ```
 
-打开[本机工作台](http://127.0.0.1:8742/desk.html)。按 Ctrl+C 停止服务。需要静态部署时运行 `npm run build`，通过 HTTPS 提供 `dist/` 里的静态文件。用 `npm run preview` 在同一端口预览构建结果。发布时只提供静态产物。
+打开[本机工作台](http://127.0.0.1:8742/desk.html)。按 Ctrl+C 停止服务。需要静态部署时运行 `npm run build`，通过 HTTPS 提供 `dist/` 里的静态文件。用 `npm run preview` 在同一端口预览构建结果。
+
+如需 GitHub App 登录，请将 `github-login.mjs` 及其依赖打包成[同源 Worker](SECURITY.md#self-hosting-github-sign-in)，把 `GITHUB_CLIENT_SECRET` 存入 Worker Secrets。要在 HTTPS 站点启用持久登录，请另行生成 32 字节随机数据，编码成 64 位十六进制字符串，存入可选的 Worker 密钥 `GITHUB_SESSION_KEY`。两项密钥都不能放进静态资源。
 
 ## 在自己的主机上保存工程
 
 ### 用桌面客户端打开远端项目
 
-在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.4.0 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.0)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
+在可信的远端主机上安装 Node.js 24，解压或克隆 [v2.4.1 公开源码](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.1)。在本机系统 OpenSSH 配置中设好主机别名、用户名、端口和密钥。先在终端核对主机指纹，再用 `ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes work node --version` 确认能免交互登录并找到 Node.js 24。将 `work` 换成自己的别名。标准输出应只有版本号，登录脚本的额外输出会干扰连接。
 
 [桌面客户端](desktop/README.md#connect)默认使用 SSH。按顺序填写以下三项，点「打开工作台」。客户端会通过 SSH 启动远端程序，无需构建网页、启动工作台服务、转发端口或输入连接码。
 

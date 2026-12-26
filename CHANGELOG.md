@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.1
+
+- On HTTPS sites with [persistent sign-in enabled](SECURITY.md#github-sign-in), the GitHub workbench can reopen your last project after rechecking repository access and the numeric ID. The Worker renews short-lived access tokens as needed. Manual tokens and GitHub App tokens issued without a session key stay in memory.
+- **断开** (Disconnect) and **退出** (Sign out) clear this browser’s session. GitHub authorization remains in place. Export unsent edits before leaving. Draft recovery still requires the original tab, account, repository and commit. [Desktop clients remain at v2.1.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.1.0).
+
+- 在[启用持久登录](SECURITY.md#github-sign-in)的 HTTPS 站点，GitHub 工作台会重新核对仓库授权和数字 ID，自动打开上次的工程。Worker 按需为短期访问令牌续期。手动令牌和未配置会话密钥时的登录令牌仍只留在内存中。
+- 点「断开」或「退出」可清除当前浏览器的工作台登录，GitHub 授权仍保留。离开前请导出未发送的改动。暂存仍仅在原标签页、同一账号、同一仓库和同一提交下恢复。桌面客户端沿用 v2.1.0。
+
 ## 2.4.0
 
 - Edit GitHub maps directly. Change text, add nodes, notes and exceptions, link maps or files, archive nodes and undo edits. Open **暂存** to check changes across maps and send one Issue or discard the batch. Single-node messages still work.

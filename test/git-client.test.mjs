@@ -28,6 +28,133 @@ function nextPage(data) {
   return Response.json(data,{headers:{Link:'<https://other.invalid/stolen>; rel="next"'}})
 }
 
+function session(...results) {
+  const requested = []
+  return {requested,async getToken(rejected) {
+    requested.push(rejected)
+    const result = results.shift()
+    if (result instanceof Error) throw result
+    return result
+  }}
+}
+
+const unauthorized = ()=>new Response(loginToken,{status:401})
+
+test('恢复时先核对仓库编号，拒绝同名替换、缺失或类型不匹配的编号',async t=>{
+  const calls = mock(t,{...metadata,id:43},metadata,{...metadata,id:'42'},{...metadata,id:42},head(),{})
+  for (const invalid of [null,'42',0,-1,1.5,Number.MAX_SAFE_INTEGER+1])
+    assert.throws(()=>github(repo,loginToken,invalid),/仓库编号/)
+  const client = github(repo,session(...Array(6).fill(loginToken)),42)
+  await assert.rejects(client.read(),/仓库身份/)
+  await assert.rejects(client.read('agent/issue-1'),/仓库身份/)
+  await assert.rejects(client.issue('建议','内容'),/仓库身份/)
+  assert.deepEqual(calls.map(c=>[c.url,c.method]),Array(3).fill([base,'GET']))
+  assert.equal(client.repositoryId,undefined)
+  assert.deepEqual(await client.read(),{sha,workspace:{}})
+  assert.equal(client.repositoryId,42)
+})
+
+test('仓库发现按页取令牌，401 后重试原页，仅报告已授权且未重复的有效仓库编号',async t=>{
+  const renewed = 'ghu_renewed'
+  const auth = session(loginToken,renewed,'ghu_next','ghu_last')
+  const invalidIds = [undefined,null,'12',0,-1,1.5,Number.MAX_SAFE_INTEGER+1]
+    .map((id,i)=>({...metadata,id,full_name:'team/no-id-'+i}))
+  const calls = mock(t,unauthorized(),{installations:[installation]},
+    nextPage({repositories:[{...metadata,id:11},{...metadata,id:12,full_name:'team/archived',archived:true}]}),
+    {repositories:[{...metadata,id:13,full_name:repo},...invalidIds,
+      {...metadata,id:14,full_name:'team/'+loginToken},{...metadata,id:15,full_name:'team/'+renewed},
+      {...metadata,id:16,full_name:'team/second'}]})
+  const found = []
+  const names = await repositories(auth,(name,id)=>found.push([name,id]))
+  assert.deepEqual(names,[metadata.full_name,...invalidIds.map(item=>item.full_name),'team/second'])
+  assert.deepEqual(found,[[metadata.full_name,11],['team/second',16]])
+  assert.deepEqual(auth.requested,[undefined,loginToken,undefined,undefined])
+  assert.deepEqual(calls.map(c=>c.headers.Authorization),[loginToken,renewed,'ghu_next','ghu_last'].map(v=>'Bearer '+v))
+  assert.equal(calls[0].url,calls[1].url)
+})
+
+test('账号和工程包都使用每次请求前取得的令牌，重试保留原始文件格式',async t=>{
+  const values = [loginToken,'ghu_repo','ghu_ref','ghu_file','ghu_renewed']
+  const auth = session(...values)
+  const calls = mock(t,{id:77},metadata,head(),unauthorized(),{title:'工程'})
+  const client = github(repo,auth)
+  assert.equal(await client.viewer(),77)
+  assert.deepEqual(await client.read(),{sha,workspace:{title:'工程'}})
+  assert.deepEqual(auth.requested,[undefined,undefined,undefined,undefined,'ghu_file'])
+  assert.deepEqual(calls.map(c=>c.headers.Authorization),values.map(v=>'Bearer '+v))
+  assert.equal(calls[3].url,calls[4].url)
+  assert.equal(calls[4].headers.Accept,'application/vnd.github.raw+json')
+})
+
+test('GET 最多重试一次，网络中断、403 和重定向不触发续期',async t=>{
+  const redirected = unauthorized()
+  Object.defineProperty(redirected,'redirected',{value:true})
+  const auth = session(loginToken,'ghu_new',loginToken,loginToken,loginToken)
+  const calls = mock(t,unauthorized(),unauthorized(),Error(loginToken),new Response(loginToken,{status:403}),redirected)
+  const client = github(repo,auth)
+  for (const expected of [/401/,/连接/,/403/,/重定向/]) {
+    await assert.rejects(client.viewer(),error=>{
+      assert.match(error.message,expected)
+      assert.ok(!error.stack.includes(loginToken))
+      return true
+    })
+  }
+  assert.deepEqual(auth.requested,[undefined,loginToken,undefined,undefined,undefined])
+  assert.equal(calls.length,5)
+})
+
+test('发 Issue 或评论遇到 401 只续期，不重发，网络中断也需手工核对',async t=>{
+  const issue = {number:7,state:'open',body:'request'}
+  const calls = mock(t,metadata,unauthorized(),metadata,issue,unauthorized(),metadata,Error(loginToken))
+  const auth = session(loginToken,'ghu_issue','ghu_next','ghu_next','ghu_next','ghu_comment','ghu_last','ghu_last','ghu_last')
+  const client = github(repo,auth)
+  await assert.rejects(client.issue('建议','内容'),/401.*核对/)
+  await assert.rejects(client.comment(7,'保留','request'),/401.*核对/)
+  await assert.rejects(client.issue('建议','内容'),/连接中断.*核对/)
+  assert.deepEqual(calls.filter(c=>c.method==='POST').map(c=>c.url),[base+'/issues',base+'/issues/7/comments',base+'/issues'])
+  assert.deepEqual(auth.requested.filter(Boolean),['ghu_issue','ghu_comment'])
+})
+
+test('动态令牌首次获取和续期只接受 GitHub App 用户令牌，保留登录错误',async t=>{
+  const calls = mock(t,unauthorized(),unauthorized())
+  for (const invalid of [null,undefined,token,'ghs_install','ghr_refresh','ghu_','ghu_test\n','ghu_bad?x']) {
+    await assert.rejects(repositories(session(invalid)),/登录令牌/)
+    await assert.rejects(github(repo,session(invalid)).read(),/登录令牌/)
+  }
+  const expired = Error('请重新登录')
+  await assert.rejects(github(repo,session(expired)).viewer(),error=>error===expired)
+  assert.equal(calls.length,0)
+  await assert.rejects(repositories(session(loginToken,token)),/登录令牌/)
+  await assert.rejects(github(repo,session(loginToken,expired)).viewer(),error=>error===expired)
+  assert.equal(calls.length,2)
+})
+
+test('登录或续期异常带有凭据时仅提示重新登录',async t=>{
+  const calls = mock(t,unauthorized())
+  for (const auth of [session(Error('刷新失败 ghr_refresh')),session(loginToken,Error('已失效 '+loginToken))]) {
+    await assert.rejects(github(repo,auth).viewer(),error=>{
+      assert.match(error.message,/重新登录/)
+      assert.doesNotMatch(error.stack,/gh[ur]_/)
+      return true
+    })
+  }
+  assert.equal(calls.length,1)
+})
+
+test('动态令牌模式禁止将当前和先前的令牌放入仓库名、Issue 或评论',async t=>{
+  const calls = mock(t)
+  const auth = session(loginToken)
+  const client = github(repo,auth)
+  for (const secret of [loginToken,'ghu_previous','ghr_refresh']) {
+    assert.throws(()=>github('team/'+secret,auth),/令牌/)
+    await assert.rejects(client.issue('建议'+secret,'内容'),/移除/)
+    await assert.rejects(client.issue('建议','内容'+secret),/移除/)
+    await assert.rejects(client.comment(7,'保留'+secret,'request'),/移除/)
+  }
+  assert.deepEqual(auth.requested,[])
+  assert.equal(calls.length,0)
+})
+
 test('标签页暂存使用经过核实的仓库编号与登录用户编号',async t=>{
   const calls = mock(t,{...metadata,id:42},head(),{}, {id:77}, {id:'77'}, {id:0}, {...metadata,id:43})
   const client = github(repo,token)
@@ -135,9 +262,11 @@ test('安装和仓库共用分页上限，仓库数量包括过滤前与重复�
 
 test('翻页时仓库授权扩大到全部，整批停止并丢弃前页结果',async t=>{
   const calls = mock(t,{installations:[installation]},
-    nextPage({repository_selection:'selected',repositories:[metadata]}),
+    nextPage({repository_selection:'selected',repositories:[{...metadata,id:11}]}),
     nextPage({repository_selection:'all',repositories:[metadata]}))
-  await assert.rejects(repositories(loginToken),/授权范围已变化/)
+  const found = []
+  await assert.rejects(repositories(loginToken,(name,id)=>found.push([name,id])),/授权范围已变化/)
+  assert.deepEqual(found,[])
   assert.equal(calls.length,3)
 })
 

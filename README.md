@@ -1,6 +1,6 @@
 # Stapleport Mindmap
 
-[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.4.0](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.0) · [Agent guide](AGENT-GUIDE.md)
+[简体中文](README.zh-CN.md) · [Website](https://mindmap.stapleport.com/) · [Open the workbench](https://mindmap.stapleport.com/desk.html) · [Desktop](desktop/README.md) · [Download v2.4.1](https://github.com/Stapleport/stapleport_mindmap/releases/tag/v2.4.1) · [Agent guide](AGENT-GUIDE.md)
 
 **Follow a question from a mind map to code and tests. Review proposed edits side by side before accepting them.**
 
@@ -32,9 +32,13 @@ Suppose two windows are editing one draft. The first saves. Can the second still
 
 **Before sending.** Archiving removes the whole branch from the proposed package. Undo it before sending if you need to keep that branch. Split large requests into batches of up to 200 edits and 60,000 characters of JSON each.
 
-**Draft recovery.** The tab’s `sessionStorage` holds unsent edits and the batch note. After a reload, sign in to the same GitHub account in that tab and reopen the same repository at the same commit. If the workbench cannot verify your GitHub user ID or save to session storage, new edits stay in memory. Send or export your edits before disconnecting or closing the tab. If `main` changes, the workbench blocks stale requests. Check your edits against the new version before starting a fresh request.
+**Returning to a project.** On HTTPS sites with [persistent sign-in enabled](SECURITY.md#github-sign-in), the GitHub App can keep you signed in with an encrypted, HttpOnly cookie. When you return in the same browser, the workbench checks the list of authorized repositories and the numeric ID before reopening your last project. Use **切换仓库 → 选择其他仓库** to switch repositories and stay signed in. The Worker renews short-lived access tokens as needed. A session lasts up to 30 days from sign-in or token renewal. Reloading the page alone does not extend it.
 
-**Access.** The browser keeps the access token and full project in memory. It reads the package and posts Issues and comments directly through GitHub. It never writes repository files or reads local folders. On static hosts or for read-only access, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived token limited to the repository. Grant Contents read and only the Issues permissions you need. See [security and sign-in setup](SECURITY.md#github-sign-in).
+**Draft recovery.** The original tab’s `sessionStorage` holds unsent edits and the batch note. They can be restored in that tab for the same GitHub account, repository and commit. If the workbench cannot verify your GitHub user ID or save to session storage, new edits stay in memory. If `main` changes, the workbench blocks stale requests. Check your edits against the new version before starting a fresh request.
+
+**Before you leave.** Send the batch or choose **暂存 → 导出修改** to save unsent edits. The main **导出** button downloads the package from `main` without these edits. Confirming **断开** (Disconnect) discards the current batch. Both **断开** and **退出** (Sign out) clear the workbench login in this browser. Closing the tab can leave you signed in. To revoke the app’s access, use [GitHub settings](https://github.com/settings/applications).
+
+**Access.** The browser reads the package and posts Issues and comments directly through GitHub. It keeps the full project in memory, never writes repository files and never reads local folders. On static hosts or for read-only access, expand **使用细粒度令牌连接** and enter `owner/repo` and a short-lived token limited to the repository. Grant Contents read and only the Issues permissions you need. Manual tokens always stay in memory. Without persistent sign-in, GitHub App tokens also stay in memory. In either case, reconnect after a reload.
 
 **Navigation.** The map list and flat submap lists group maps by directory. For example, `guide/setup` and `guide/faq` appear under `guide`. Directory groups are for navigation only. They follow the same layout as other branches, with the main path running right and siblings stacked below.
 
@@ -51,13 +55,15 @@ npm ci
 npm run dev
 ```
 
-Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server with Ctrl+C. For static hosting, run `npm run build` and serve the contents of `dist/` over HTTPS. Use `npm run preview` to inspect that build locally on the same port. Publish only the static output.
+Open [the local workbench](http://127.0.0.1:8742/desk.html). Stop the server with Ctrl+C. For static hosting, run `npm run build` and serve the contents of `dist/` over HTTPS. Use `npm run preview` to inspect that build locally on the same port.
+
+For GitHub App sign-in, [deploy a same-origin Worker](SECURITY.md#self-hosting-github-sign-in) bundling `github-login.mjs` and its dependencies. Store `GITHUB_CLIENT_SECRET` as a Worker secret. To keep users signed in over HTTPS, add the optional Worker secret `GITHUB_SESSION_KEY`. Generate 32 independent random bytes and encode them as 64 hexadecimal characters. Keep both secrets out of the static assets.
 
 ## Use a project directory
 
 ### Open a remote project from the desktop
 
-Install Node.js 24 and the [v2.4.0 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.0) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
+Install Node.js 24 and the [v2.4.1 source](https://github.com/Stapleport/stapleport_mindmap/tree/v2.4.1) on a trusted remote host. Verify the host key and test noninteractive login with your system OpenSSH client. In the [desktop app](desktop/README.md#connect), enter your SSH alias, the absolute path of an existing project directory and the absolute path of the Mindmap source root on that host. Select **打开工作台**. The app starts a helper over SSH. No workbench port, web build or connection code is needed.
 
 For a project at `/home/dev/my-app`, the helper creates `/home/dev/my-app/.mindmap/` with a blank map on first use. If the directory already exists, the helper validates and reuses it. To start with a browser export, unpack it **before** the first connection using `node workspace.mjs project.workspace.json unpack /home/dev/my-app/.mindmap` from the remote Mindmap source root.
 

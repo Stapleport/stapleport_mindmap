@@ -1,12 +1,41 @@
 const limit = 16*1024*1024
 const api = 'https://api.github.com'
 const workspacePath = '/contents/project.workspace.json?ref='
+type Provider = {getToken:(rejected?:string)=>Promise<string>}
+type Token = string | Provider
 type Issue = {number:number,title:string,body:string,state:string}
 type Post = {path:'/issues',data:{title:string,body:string}}
   | {path:`/issues/${number}/comments`,data:{body:string}}
 
 function record(value:unknown):value is Record<string,unknown> {
   return typeof value==='object' && value!==null && !Array.isArray(value)
+}
+
+function positiveId(value:unknown):value is number {
+  return typeof value==='number' && Number.isSafeInteger(value) && value>0
+}
+
+function isProvider(value:unknown):value is Provider {
+  return record(value) && typeof value.getToken==='function'
+}
+
+function appToken(value:unknown) {
+  if (typeof value!=='string' || !/^ghu_[\w.~+\/-]+={0,2}$/.test(value))
+    throw Error('请使用 GitHub App 用户登录令牌')
+  return value
+}
+
+function containsToken(text:string,token:Token) {
+  return typeof token==='string' ? text.includes(token) : /gh[ur]_[\w.~+\/-]/.test(text)
+}
+
+async function getAppToken(source:Provider,rejected?:string) {
+  try {
+    return appToken(rejected===undefined ? await source.getToken() : await source.getToken(rejected))
+  } catch (error) {
+    if (containsToken(String(error),source)) throw Error('无法获取 GitHub 登录令牌，请重新登录')
+    throw error
+  }
 }
 
 function repositoryName(value:unknown):value is string {
@@ -18,7 +47,7 @@ function privateWithIssues(repo:Record<string,unknown>) {
 }
 
 function issueNumber(value:unknown):number {
-  if (typeof value!=='number' || !Number.isSafeInteger(value) || value<1) throw Error('Issue 编号无效')
+  if (!positiveId(value)) throw Error('Issue 编号无效')
   return value
 }
 
@@ -49,27 +78,38 @@ async function readJSON(response:Response):Promise<unknown> {
   throw sizeError
 }
 
-function requester(base:string,token:string) {
+function requester(base:string,token:Token) {
   return async function request(route:string|Post) {
     const post = typeof route!=='string'
     const path = post ? route.path : route
     const url = base+path
     const body = post ? JSON.stringify(route.data) : undefined
-    let response:Response
-    try {
-      response = await fetch(url,{
-        method:post?'POST':'GET',credentials:'omit',referrerPolicy:'no-referrer',
-        cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),
-        headers:{
-          Authorization:'Bearer '+token,
-          Accept:path.startsWith(workspacePath)?'application/vnd.github.raw+json':'application/vnd.github+json',
-          ...(post ? {'Content-Type':'application/json'} : {})
-        },body
-      })
-    } catch {
-      throw Error(post ? 'GitHub 连接中断，请核对 Issue 和评论后再重试' : '连接 GitHub 失败，请检查网络和仓库地址')
+    async function send(access:string) {
+      let response:Response
+      try {
+        response = await fetch(url,{
+          method:post?'POST':'GET',credentials:'omit',referrerPolicy:'no-referrer',
+          cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000),
+          headers:{
+            Authorization:'Bearer '+access,
+            Accept:path.startsWith(workspacePath)?'application/vnd.github.raw+json':'application/vnd.github+json',
+            ...(post ? {'Content-Type':'application/json'} : {})
+          },body
+        })
+      } catch {
+        throw Error(post ? 'GitHub 连接中断，请核对 Issue 和评论后再重试' : '连接 GitHub 失败，请检查网络和仓库地址')
+      }
+      if (response.redirected || response.url && response.url!==url) throw Error('已拒绝 GitHub 重定向')
+      return response
     }
-    if (response.redirected || response.url && response.url!==url) throw Error('已拒绝 GitHub 重定向')
+    const access = typeof token==='string' ? token : await getAppToken(token)
+    let response = await send(access)
+    if (response.status===401 && typeof token!=='string') {
+      await response.body?.cancel().catch(()=>{})
+      const renewed = await getAppToken(token,access)
+      if (post) throw Error('GitHub 请求失败（401），已更新登录，请核对 Issue 和评论后再重试')
+      response = await send(renewed)
+    }
     if (!response.ok) {
       const reason:Record<number,string> = {
         401:'令牌无效或已过期',403:'请检查令牌权限和访问频率',404:'请核对仓库、分支、文件、Issue 及访问权限',
@@ -81,12 +121,11 @@ function requester(base:string,token:string) {
   }
 }
 
-export async function repositories(token:string):Promise<string[]> {
-  if (typeof token!=='string' || !/^ghu_[\w.~+\/-]+={0,2}$/.test(token))
-    throw Error('请使用 GitHub App 用户登录令牌')
+export async function repositories(token:Token,onRepo?:(name:string,id:number)=>void):Promise<string[]> {
+  if (!isProvider(token)) appToken(token)
   const request = requester(api+'/user/installations',token)
   const installations = new Set<number>()
-  const names = new Map<string,string>()
+  const names = new Map<string,{name:string,id:unknown}>()
   let pages = 0, count = 0
 
   async function* entries(id?:number) {
@@ -111,7 +150,7 @@ export async function repositories(token:string):Promise<string[]> {
 
   for await (const item of entries()) {
     const {id,permissions} = item
-    if (typeof id!=='number' || !Number.isSafeInteger(id) || id<1 || item.repository_selection!=='selected'
+    if (!positiveId(id) || item.repository_selection!=='selected'
       || item.suspended_at!=null || item.suspended_by!=null || !record(permissions)
       || permissions.contents!=='read' || permissions.issues!=='write') continue
     installations.add(id)
@@ -119,18 +158,25 @@ export async function repositories(token:string):Promise<string[]> {
   for (const id of installations) {
     for await (const item of entries(id)) {
       const name = item.full_name
-      if (!repositoryName(name) || name.includes(token) || !privateWithIssues(item)
+      if (!repositoryName(name) || containsToken(name,token) || !privateWithIssues(item)
         || item.archived || item.disabled || record(item.permissions) && item.permissions.pull===false) continue
       const key = name.toLowerCase()
-      if (!names.has(key)) names.set(key,name)
+      if (!names.has(key)) names.set(key,{name,id:item.id})
     }
   }
-  return [...names.values()]
+  const result:string[] = []
+  for (const {name,id} of names.values()) {
+    if (positiveId(id)) onRepo?.(name,id)
+    result.push(name)
+  }
+  return result
 }
 
-export function github(repo:string,token:string) {
+export function github(repo:string,token:Token,expectedRepositoryId?:number) {
   if (!repositoryName(repo)) throw Error('请输入 owner/name 格式的 GitHub 仓库名')
-  if (typeof token!=='string' || !/^(?:github_pat_|ghs_|ghu_)[\w.~+\/-]+={0,2}$/.test(token) || repo.includes(token))
+  if (expectedRepositoryId!==undefined && !positiveId(expectedRepositoryId)) throw Error('仓库编号无效')
+  const valid = typeof token==='string' ? /^(?:github_pat_|ghs_|ghu_)[\w.~+\/-]+={0,2}$/.test(token) : isProvider(token)
+  if (!valid || containsToken(repo,token))
     throw Error('请使用 GitHub 细粒度个人访问令牌或 GitHub App 短期令牌')
   const base = api+'/repos/'+repo
   const request = requester(base,token)
@@ -141,7 +187,8 @@ export function github(repo:string,token:string) {
     if (!record(data) || typeof data.full_name!=='string' || data.full_name.toLowerCase()!==repo.toLowerCase())
       throw Error('GitHub 返回的仓库名称不匹配')
     if (!privateWithIssues(data)) throw Error('请使用已启用 Issues 的私有仓库')
-    if (repositoryId!==undefined && repositoryId!==data.id) throw Error('仓库身份已变化，请断开重连')
+    const expected = expectedRepositoryId ?? repositoryId
+    if (expected!==undefined && expected!==data.id) throw Error('仓库身份已变化，请断开重连')
     repositoryId = data.id
   }
 
@@ -154,11 +201,11 @@ export function github(repo:string,token:string) {
 
   return {
     get repositoryId() {
-      return typeof repositoryId==='number' && Number.isSafeInteger(repositoryId) && repositoryId>0 ? repositoryId : undefined
+      return positiveId(repositoryId) ? repositoryId : undefined
     },
     async viewer() {
       const {data} = await requester(api,token)('/user')
-      if (!record(data) || typeof data.id!=='number' || !Number.isSafeInteger(data.id) || data.id<1)
+      if (!record(data) || !positiveId(data.id))
         throw Error('无法核实登录账号')
       return data.id
     },
@@ -176,7 +223,7 @@ export function github(repo:string,token:string) {
     },
     async issue(title:string,body:string) {
       if (typeof title!=='string' || !title.trim() || typeof body!=='string') throw Error('请检查 Issue 标题和内容')
-      if (title.includes(token) || body.includes(token)) throw Error('请移除内容中的访问令牌')
+      if (containsToken(title,token) || containsToken(body,token)) throw Error('请移除内容中的访问令牌')
       await checkRepository()
       const {data} = await request({path:'/issues',data:{title,body}})
       return checkIssue(data)
@@ -201,7 +248,7 @@ export function github(repo:string,token:string) {
     async comment(number:number,body:string,expectedRequest:string) {
       issueNumber(number)
       if (typeof body!=='string' || !body.trim()) throw Error('请输入评论内容')
-      if (body.includes(token)) throw Error('请移除内容中的访问令牌')
+      if (containsToken(body,token)) throw Error('请移除内容中的访问令牌')
       await checkRepository()
       const {data} = await request('/issues/'+number)
       if (checkIssue(data)!==number) throw Error('GitHub 返回的 Issue 编号不匹配')
